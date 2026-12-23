@@ -1297,17 +1297,14 @@ function showToast(msg,type){
 
 window.onload=()=>{
   renderBulkList();
-  const saved=localStorage.getItem('snipeit_cfg');
-  if(saved){
-    CONFIG=JSON.parse(saved);
-    if(!CONFIG.url)CONFIG.url='proxy';
-    if(!CONFIG.token)CONFIG.token='proxy';
-    openRequestedMode();
-    checkConnection();
-  } else {
-    document.getElementById('input-url').value='proxy';
-    document.getElementById('input-token').value='proxy';
-  }
+  CONFIG={url:'proxy',token:'proxy'};
+  try {
+    const saved=localStorage.getItem('snipeit_cfg');
+    const parsed=saved?JSON.parse(saved):null;
+    if(parsed&&typeof parsed==='object') CONFIG={url:parsed.url||'proxy',token:parsed.token||'proxy'};
+  } catch(e) { /* invalid or unavailable stored preferences; use the existing proxy */ }
+  openRequestedMode();
+  checkConnection();
 };
 </script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>

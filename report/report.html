@@ -988,18 +988,15 @@ function esc(s) {
 
 /* ══ INIT ══ */
 window.onload = function() {
-  var saved = localStorage.getItem('rpt_cfg');
-  if (saved) {
-    try {
-      CFG = JSON.parse(saved);
-      if (!CFG.url) CFG.url = 'proxy'; if(!CFG.token) CFG.token='proxy';
-      document.getElementById('in-url').value = CFG.url;
-      document.getElementById('in-token').value = CFG.token;
-      showReport();
-    } catch(e) { localStorage.removeItem('rpt_cfg'); }
-  } else {
-    document.getElementById('in-url').value = 'proxy'; document.getElementById('in-token').value='proxy';
-  }
+  CFG={url:'proxy',token:'proxy'};
+  try {
+    var saved=localStorage.getItem('rpt_cfg');
+    var parsed=saved?JSON.parse(saved):null;
+    if(parsed&&typeof parsed==='object') CFG={url:parsed.url||'proxy',token:parsed.token||'proxy'};
+  } catch(e) { /* use the existing proxy */ }
+  document.getElementById('in-url').value=CFG.url;
+  document.getElementById('in-token').value=CFG.token;
+  showReport();
 };
 </script>
 </body>
