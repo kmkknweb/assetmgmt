@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ระบบตรวจสอบพัสดุ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -111,8 +111,11 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
   .sign-line{border-top:1px solid #666;margin-top:38px;padding-top:6px}
 }
 </style>
+<link rel="stylesheet" href="../assets/ui-v2.css">
+<script src="../assets/availability.js"></script>
 </head>
-<body>
+<body class="am-module am-require">
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>เตรียมใบเบิก · v2.0</span></nav>
 <div class="header no-print">
   <img class="header-logo" src="LoGoGolden.png" alt="">
   <div>
@@ -274,7 +277,9 @@ async function apiGet(endpoint){
   const r=await fetch(PROXY_URL+'?'+qs.toString(),{headers:{'Accept':'application/json'}});
   if(!r.ok) throw new Error('HTTP '+r.status);
   const t=await r.text();
-  return t?JSON.parse(t):{};
+  const data=JSON.parse(t);
+  if(data&&(data.error||data.status==='error')) throw new Error(data.message || JSON.stringify(data.messages||data.error||'proxy error'));
+  return data;
 }
 
 function setSelectLoading(selectId, text){
@@ -467,13 +472,13 @@ function normalizeAssetItem(r){
     note:hasUser?('ผู้เบิกปัจจุบัน: '+(r.assigned_to?r.assigned_to.name:'-')):('สถานะ: '+statusName),
     maxQty:1,
     qty:1,
-    disabled:!!hasUser,
+    disabled:!AssetAvailability.canCheckout(r),
     sourceId:r.id||''
   };
 }
 
 function normalizeStockItem(r, typeLabel){
-  const rem=Number(r.remaining_qty||r.qty_avail||r.remaining||0);
+  const rem=Number(r.remaining_qty??r.qty_avail??r.remaining??0);
   return {
     key:typeLabel.toLowerCase()+'-'+(r.id||r.name),
     type:typeLabel,
@@ -507,7 +512,7 @@ if(ar.length){
 
     const badge = hasUser
       ? '<span class="badge badge-deployed">🔴 กำลังถูกเบิกใช้งานอยู่</span>'
-      : '<span class="badge badge-ready">'+escapeHtml(statusName)+'</span>';
+      : '<span class="badge '+(AssetAvailability.canCheckout(r)?'badge-ready':'badge-deployed')+'">'+escapeHtml(statusName)+'</span>';
 
     const item = normalizeAssetItem(r);
 
@@ -521,7 +526,7 @@ if(ar.length){
     const imageUrl = rawImage ? rawImage : '';
 
     const img = imageUrl
-      ? '<img src="'+imageUrl+'" loading="lazy" style="width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0;">'
+      ? '<img src="'+escapeHtml(imageUrl)+'" loading="lazy" style="width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0;">'
       : '<div style="width:60px;height:60px;background:#eee;border-radius:8px;flex-shrink:0;"></div>';
 
     html +=
@@ -584,7 +589,7 @@ if(ar.length){
     html+='<div class="type-divider">🧴 Consumable ('+cr.length+')</div>';
     cr.forEach(r=>{
       const loc=r.location?r.location.name:'-';
-      const rem=r.remaining_qty||r.qty_avail||r.remaining||0;
+      const rem=r.remaining_qty??r.qty_avail??r.remaining??0;
       const item=normalizeStockItem(r,'Consumable');
       html+='<div class="item-card"><div class="item-type type-consumable">Consumable</div>';
       html+='<div class="item-top"><div style="flex:1"><div class="item-name">'+escapeHtml(r.name||'-')+'</div>';
@@ -596,7 +601,7 @@ if(ar.length){
     html+='<div class="type-divider">🔌 Accessory ('+acr.length+')</div>';
     acr.forEach(r=>{
       const loc=r.location?r.location.name:'-';
-      const rem=r.remaining_qty||r.qty_avail||r.remaining||0;
+      const rem=r.remaining_qty??r.qty_avail??r.remaining??0;
       const item=normalizeStockItem(r,'Accessory');
       html+='<div class="item-card"><div class="item-type type-accessory">Accessory</div>';
       html+='<div class="item-top"><div style="flex:1"><div class="item-name">'+escapeHtml(r.name||'-')+'</div>';
@@ -813,3 +818,4 @@ window.addEventListener('load', async ()=>{
 </script>
 </body>
 </html>
+

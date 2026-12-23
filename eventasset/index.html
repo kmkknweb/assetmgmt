@@ -153,8 +153,10 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
 .print-header { display: none; }
 .qty-display { display: none; }
 </style>
+<link rel="stylesheet" href="../assets/ui-v2.css">
 </head>
-<body>
+<body class="am-module am-event">
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>พัสดุงานพิธี · v2.0</span></nav>
 
 <!-- Header -->
 <div class="card" style="display:flex;align-items:center;gap:14px">
@@ -168,19 +170,21 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
 <!-- เลือกงาน -->
 <div class="card">
   <h2>เลือกงานพิธีหรือกิจกรรม</h2>
-  <div class="row">
+  <div class="row am-event-picker">
     <div>
       <label>เลือกงาน / พิธี / กิจกรรม</label>
       <select id="templateSelect">
         <option value="">-- กำลังโหลดงาน --</option>
       </select>
     </div>
+    <div><label for="eventSize">ขนาดงาน (วัสดุฐานกลาง)</label><select id="eventSize"><option value="small">งานเล็ก</option><option value="medium">งานกลาง</option><option value="large">งานใหญ่</option></select></div>
     <button onclick="loadTemplate()">โหลดรายการ</button>
   </div>
   <div id="sheetStatus" class="status warn">กำลังเตรียมข้อมูล...</div>
 </div>
 
 
+<pre id="am-print-event" class="am-print-event" hidden></pre>
 <!-- แสดงเฉพาะตอนพิมพ์ -->
 <div class="print-header" id="printHeader" style="margin-bottom:12px">
   <div style="font-size:18px;font-weight:700;color:#2C2416" id="printTitle">ใบเตรียมเบิกงานพัสดุ</div>
@@ -365,11 +369,15 @@ async function init(){
 }
 
 // ===== LOAD TEMPLATE =====
+let loadedTemplateId="", loadedSize="small";
 function loadTemplate(){
   const tid = $('templateSelect').value;
   if(!tid){ alert('กรุณาเลือกงานก่อน'); return; }
+  if((curWorship.length||curEquip.length||customWorship.length||customEquip.length)&&!confirm('โหลดรายการมาตรฐานใหม่? จำนวนที่แก้ไขในรายการมาตรฐานจะถูกแทนที่')) return;
   const tpl = templates.find(t=>t.id===tid);
 
+  const size = $('eventSize').value;
+  loadedTemplateId=tid;loadedSize=size;
   // -- ของไหว้ --
   const wRows = worshipItems.filter(x=>x.tid===tid);
   curWorship = wRows.map((r,i)=>({
@@ -387,8 +395,8 @@ function loadTemplate(){
     item: r.item,
     unit: r.unit,
     note: `งานเล็ก:${r.small} / กลาง:${r.medium} / ใหญ่:${r.large}`,
-    qty: Number(r.small)||0,
-    defQty: r.small,
+    qty: Number(r[size])||0,
+    defQty: r[size],
   }));
 
   // เพิ่มเติมเฉพาะงาน
@@ -456,7 +464,7 @@ function renderEquipment(extraCount){
   const baseList = curEquip.filter(x=>x.isBase);
   const extraList = curEquip.filter(x=>!x.isBase);
 
-  let html = '<div class="note-base">📦 ตัวเลขในช่อง "จำนวน" มาจากระดับ <strong>งานเล็ก</strong> — ปรับตามขนาดงานจริงได้เลย</div>';
+  let html = '<div class="note-base">จำนวนตั้งต้นตามขนาดงานที่เลือก สามารถปรับแต่ละรายการได้</div>';
 
   if(baseList.length){
     html += '<div class="section-title">🔧 วัสดุฐานกลาง (ใช้ทุกงาน)</div>';
@@ -524,7 +532,7 @@ function clearAll(){
   renderCustomRows('worship'); renderCustomRows('equip');
   $('custom-worship-section').style.display='none';
   $('custom-equip-section').style.display='none';
-  curWorship = []; curEquip = [];
+  curWorship = []; curEquip = []; loadedTemplateId='';
   $('items-worship').innerHTML = '<div class="empty">กรุณาเลือกงานแล้วกด "โหลดรายการ"</div>';
   $('items-equipment').innerHTML = '<div class="empty">กรุณาเลือกงานแล้วกด "โหลดรายการ"</div>';
   $('summaryBox').value = '';
@@ -533,7 +541,7 @@ function clearAll(){
 
 // ===== SUMMARY =====
 function buildSummary(){
-  const tid = $('templateSelect').value;
+  const tid = loadedTemplateId;
   const tpl = templates.find(t=>t.id===tid);
   const now = new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
 
@@ -541,6 +549,7 @@ function buildSummary(){
     '===== ใบเตรียมเบิกงานพัสดุ =====',
     `งาน: ${tpl?.name||'-'}`,
     `วันที่พิธี: ${tpl?.date||'-'}`,
+    'ขนาดงาน: '+({small:'งานเล็ก',medium:'งานกลาง',large:'งานใหญ่'}[loadedSize]),
     `วันที่พิมพ์: ${now}`,
     'สมาคมปึงเถ่ากงม่าขอนแก่น',
     '--------------------------------',
@@ -595,25 +604,18 @@ lines.push('⚠️ ยังไม่ใช่การเบิกจริง 
   $('summaryBox').value = lines.join('\n');
 }
 
-function printPage(){
-  // อัปเดต print header
-  const tid = $('templateSelect').value;
-  const tpl = templates.find(t=>t.id===tid);
-  const now = new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
-  if(tpl){
-    $('printTitle').textContent = 'ใบเตรียมเบิก — ' + tpl.name;
-    $('printSubtitle').textContent = 'วันที่พิธี: ' + (tpl.date||'-') + '   |   วันที่พิมพ์: ' + now + '   |   สมาคมปึงเถ่ากงม่าขอนแก่น';
-  }
-
-  // ใส่ data-qty ให้ qty-box ทุกอัน เพื่อแสดงใน CSS print
-  document.querySelectorAll('.qty-box').forEach(box => {
-    const inp = box.querySelector('input');
-    if(inp) box.setAttribute('data-qty', inp.value);
-  });
-
-  window.print();
+function preparePrint(){
+  buildSummary();
+  const out=$('am-print-event');
+  out.textContent=$('summaryBox').value;
+  out.hidden=false;
 }
-
+function printPage(){
+  if(!curWorship.length&&!curEquip.length&&!customWorship.length&&!customEquip.length){alert('กรุณาโหลดรายการก่อนพิมพ์');return;}
+  preparePrint();window.print();
+}
+window.addEventListener('beforeprint',preparePrint);
+window.addEventListener('afterprint',()=>{$('am-print-event').hidden=true;});
 function sendLine(){
   buildSummary();
   const txt = $('summaryBox').value.trim();
@@ -654,7 +656,7 @@ function renderCustomRows(type) {
   const container = $('custom-' + type + '-rows');
   container.innerHTML = list.map(row => `
     <div class="custom-row">
-      <input type="text" placeholder="ชื่อรายการ..." value="${row.name}"
+      <input type="text" placeholder="ชื่อรายการ..." value="${esc(row.name).replace(/"/g,'&quot;')}"
         oninput="updateCustom('${type}','${row.id}','name',this.value)">
       <input type="number" min="0" value="${row.qty}"
         oninput="updateCustom('${type}','${row.id}','qty',this.value)">
@@ -676,3 +678,4 @@ function showCustomSections() {
 </script>
 </body>
 </html>
+

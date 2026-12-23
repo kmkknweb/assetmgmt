@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>รายงานทรัพย์สิน — สมาคมปึงเถ่ากงม่าขอนแก่น</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Tinos:wght@400;700&display=swap" rel="stylesheet">
@@ -471,8 +471,10 @@ body {
   body { background: white; }
 }
 </style>
+<link rel="stylesheet" href="../assets/ui-v2.css">
 </head>
-<body>
+<body class="am-module am-report">
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>รายงานภาพรวม · v2.0</span></nav>
 
 <!-- ══════════ SETUP ══════════ -->
 <div id="sc-setup">
@@ -517,13 +519,14 @@ body {
       <button class="btn-refresh" id="btn-refresh" onclick="loadAll()">
         <span class="ico-refresh">↻</span> รีเฟรช
       </button>
-      <button class="btn-print" onclick="window.print()">🖨️ พิมพ์</button>
+      <button class="btn-print" id="report-print" onclick="window.print()" disabled>🖨️ พิมพ์</button>
       <button class="btn-settings" onclick="goSetup()" title="ตั้งค่า">⚙</button>
     </div>
   </div>
 
   <!-- BODY -->
-  <div class="rpt-body">
+  <div id="report-notice" class="am-error" role="status" hidden></div>
+  <div class="rpt-body" id="report-body">
 
     <!-- ① สรุปภาพรวม -->
     <div class="sec-divider">
@@ -685,47 +688,69 @@ function checkConn() {
 function showReport() {
   document.getElementById('sc-setup').style.display = 'none';
   document.getElementById('sc-report').style.display = 'block';
-  checkConn();
   loadAll();
 }
 
 /* ══ API ══ */
-function api(path, cb) {
-  if(!path){ console.warn('missing endpoint'); cb({ rows: [], total: 0 }); return; }
-  var qs = new URLSearchParams({ endpoint: path, method: 'GET' });
-  fetch(PROXY_URL + '?' + qs.toString(), {
-    method: 'GET',
-    headers: { 'Accept': 'application/json' }
-  })
-  .then(function(r) { return r.text().then(function(t){
-    var data = {};
-    try { data = t ? JSON.parse(t) : {}; } catch(_) { data = { rows: [], total: 0 }; }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    if (data && data.error) throw new Error(data.message || data.error);
-    return data;
-  });})
-  .then(cb)
-  .catch(function(e) { console.warn(path, e.message); cb({ rows: [], total: 0 }); });
+async function fetchPage(endpoint, offset) {
+  var qs = new URLSearchParams({endpoint: endpoint+'?limit=200&offset='+offset,method:'GET'});
+  var response = await fetch(PROXY_URL+'?'+qs.toString(), {method:'GET',headers:{'Accept':'application/json'}});
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  var data = await response.json();
+  if(!data || data.error || data.status==='error' || !Array.isArray(data.rows))
+    throw new Error('ข้อมูลจากระบบไม่ถูกต้อง');
+  return data;
 }
-
-/* ══ LOAD ALL ══ */
-function loadAll() {
-  var btn = document.getElementById('btn-refresh');
-  btn.classList.add('spinning');
-
-  var done = 0; var total = 4;
-  function tick() { done++; if (done >= total) btn.classList.remove('spinning'); }
-
-  // timestamp
-  var now = new Date();
-  var ts = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
-    + '  เวลา ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-  document.getElementById('rpt-timestamp').textContent = 'ข้อมูล ณ ' + ts;
-
-  api('hardware?limit=500', function(d) { renderAssets(d.rows || []); tick(); });
-  api('consumables?limit=500', function(d) { renderConsumables(d.rows || []); tick(); });
-  api('accessories?limit=500', function(d) { renderAccessories(d.rows || []); tick(); });
-  api('locations?limit=500', function(d) { renderLocations(d.rows || []); tick(); });
+async function fetchAllRows(endpoint) {
+  var rows=[], seen=new Set(), offset=0;
+  for(var page=0;page<200;page++){
+    var data=await fetchPage(endpoint,offset);
+    for(var item of data.rows){
+      var key=item.id;
+      if(key==null || seen.has(key)) throw new Error('พบข้อมูลซ้ำหรือไม่สมบูรณ์ใน '+endpoint);
+      seen.add(key);rows.push(item);
+    }
+    var total=data.total==null?null:Number(data.total);
+    if(total!==null && !Number.isFinite(total)) throw new Error('ยอดรวมไม่ถูกต้อง');
+    if(total!==null && rows.length>=total) return rows;
+    if(!data.rows.length){
+      if(total!==null && rows.length<total) throw new Error('โหลดข้อมูลไม่ครบ '+endpoint);
+      return rows;
+    }
+    if(total===null && data.rows.length<200) return rows;
+    offset+=data.rows.length;
+  }
+  throw new Error('รายการมากเกินกว่าที่ระบบจะโหลดได้ครบ');
+}
+function displayConnection(ok, message) {
+  var badge=document.getElementById('conn-badge'),dot=document.getElementById('conn-dot');
+  badge.style.background=ok?'var(--grn-bg)':'var(--red-bg)';
+  badge.style.color=ok?'var(--green)':'var(--red)';
+  dot.style.background=ok?'var(--green)':'var(--red)';
+  document.getElementById('conn-text').textContent=message;
+}
+async function loadAll() {
+  var btn=document.getElementById('btn-refresh');
+  if(btn.disabled) return;
+  var notice=document.getElementById('report-notice'), body=document.getElementById('report-body'), print=document.getElementById('report-print');
+  btn.disabled=true;btn.classList.add('spinning');print.disabled=true;
+  body.classList.add('am-report-hidden');
+  notice.hidden=false;notice.textContent='กำลังโหลดข้อมูลจากระบบ กรุณารอสักครู่';
+  document.getElementById('conn-text').textContent='กำลังโหลด...';
+  set('rpt-timestamp','กำลังโหลดข้อมูล');
+  try{
+    var data=await Promise.all(['hardware','consumables','accessories'].map(fetchAllRows));
+    renderAssets(data[0]);renderConsumables(data[1]);renderAccessories(data[2]);
+    var now=new Date();
+    set('rpt-timestamp','ข้อมูล ณ '+now.toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'})+' เวลา '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}));
+    displayConnection(true,'เชื่อมต่อสำเร็จ ✓');
+    notice.hidden=true;body.classList.remove('am-report-hidden');print.disabled=false;
+  }catch(error){
+    console.warn(error);
+    displayConnection(false,'โหลดข้อมูลไม่สำเร็จ');
+    notice.textContent='ไม่สามารถโหลดข้อมูลรายงานได้ครบถ้วน กรุณากดรีเฟรชอีกครั้ง ระบบจะไม่แสดงยอดเป็นศูนย์แทนข้อมูลที่โหลดไม่ได้';
+    set('rpt-timestamp','ข้อมูลไม่พร้อมแสดง');
+  }finally{btn.disabled=false;btn.classList.remove('spinning');}
 }
 
 /* ══ ASSETS ══ */
@@ -755,7 +780,7 @@ function renderAssets(rows) {
     } else if (isAssigned) {
       // มี assigned_to = กำลังถูกใช้งานอยู่จริง
       counts.deployed++;
-    } else if (sType === 'deployable' || sName.includes('ready') || sName.includes('พร้อม') || sType === '') {
+    } else if (sType === 'deployable' || sName.includes('ready') || sName==='พร้อมใช้งาน' || sName==='พร้อมใช้') {
       counts.ready++;
     } else {
       counts.other++;
@@ -768,7 +793,7 @@ function renderAssets(rows) {
   if (debugEl) {
     var dbStr = Object.keys(statusDebug).map(function(k){ return k + ' (' + statusDebug[k] + ')'; }).join('  |  ');
     debugEl.textContent = 'ค่าจริงจาก Snipe-IT: ' + dbStr;
-    debugEl.style.display = 'block';
+    debugEl.style.display = 'none';
   }
 
   function pct(n) { return total ? Math.round(n / total * 100) + '%' : '0%'; }
@@ -885,7 +910,7 @@ function renderConsumables(rows) {
   // All consumable stock
   set('cnt-cons-all', rows.length + ' รายการ');
   var sorted = rows.slice().sort(function(a, b) {
-    var ra = a.qty ? (a.remaining || 0) / a.qty : 0;
+    var ra = a.qty ? (a.qty_avail ?? a.remaining ?? 0) / a.qty : 0;
     var rb = b.qty ? (b.remaining || 0) / b.qty : 0;
     return ra - rb;
   });
@@ -910,11 +935,11 @@ function renderAccessories(rows) {
   removeClass('kpi-acc', 'loading-num');
 
   var lowItems = rows.filter(function(a) {
-    var r = a.remaining_qty != null ? a.remaining_qty : (a.remaining || 0);
+    var r = a.remaining_qty != null ? a.remaining_qty : (a.qty_avail ?? a.remaining ?? 0);
     return r <= (a.min_amt || 0);
   });
   var emptyItems = rows.filter(function(a) {
-    var r = a.remaining_qty != null ? a.remaining_qty : (a.remaining || 0);
+    var r = a.remaining_qty != null ? a.remaining_qty : (a.qty_avail ?? a.remaining ?? 0);
     return r === 0;
   });
 
@@ -925,7 +950,7 @@ function renderAccessories(rows) {
   set('cnt-acc-low', lowItems.length + ' รายการ');
   document.getElementById('list-acc-low').innerHTML = lowItems.length
     ? lowItems.map(function(a) {
-        var r = a.remaining_qty != null ? a.remaining_qty : (a.remaining || 0);
+        var r = a.remaining_qty != null ? a.remaining_qty : (a.qty_avail ?? a.remaining ?? 0);
         var isEmpty = r === 0;
         return '<div class="alert-row">'
           + '<span class="alert-icon">' + (isEmpty ? '🔴' : '🟡') + '</span>'
@@ -979,3 +1004,4 @@ window.onload = function() {
 </script>
 </body>
 </html>
+
