@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" href="icon-store.png" type="image/png">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ระบบทะเบียนทรัพย์สิน </title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
@@ -158,8 +158,11 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 .btn-remove-mini{background:#FDE8D8;color:var(--danger);border:1px solid #E8C7AE;border-radius:8px;padding:6px 9px;font-size:12px;font-family:'Sarabun',sans-serif;cursor:pointer}
 .small-note{font-size:11px;color:var(--text3);line-height:1.5;margin-top:6px}
 </style>
+<link rel="stylesheet" href="../assets/ui-v2.css">
+<script src="../assets/availability.js"></script>
 </head>
-<body>
+<body class="am-module am-store">
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>คลังทรัพย์สิน · v2.0</span></nav>
 
 <div id="screen-setup" class="screen active">
   <div class="setup-card">
@@ -200,10 +203,12 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
       <p>ระบบจัดการทรัพย์สิน</p>
     </div>
     <div class="action-grid">
-      <div class="action-card checkin" onclick="showScreen('checkin')"><span class="action-icon">📥</span><h4>รับของเข้า</h4><p>Check-in ทรัพย์สิน</p></div>
-      <div class="action-card checkout" onclick="showScreen('checkout')"><span class="action-icon">📤</span><h4>เบิกของออก</h4><p>Check-out ทรัพย์สิน</p></div>
-      <div class="action-card search" onclick="showScreen('search')"><span class="action-icon">🔍</span><h4>ค้นหา</h4><p>ค้นหาทรัพย์สิน</p></div>
-      <div class="action-card stock" onclick="showScreen('stock')"><span class="action-icon">📋</span><h4>ดูสต็อก</h4><p>รายการทั้งหมด</p></div>
+      <button type="button" class="action-card checkin" onclick="showScreen('checkin')"><span class="action-icon">📥</span><h4>รับของเข้า</h4><p>Check-in ทรัพย์สิน</p></button>
+      <button type="button" class="action-card checkout" onclick="showScreen('checkout')"><span class="action-icon">📤</span><h4>เบิกของออก</h4><p>Check-out ทรัพย์สิน</p></button>
+      <button type="button" class="action-card search" onclick="showScreen('search')"><span class="action-icon">🔍</span><h4>ค้นหา</h4><p>ค้นหาทรัพย์สิน</p></button>
+      <button type="button" class="action-card stock" onclick="showScreen('stock')"><span class="action-icon">📋</span><h4>ดูสต็อก</h4><p>รายการทั้งหมด</p></button>
+      <a class="action-card checkout" href="bulk-asset-checkout.html"><span class="action-icon">📦</span><h4>เบิกแบบชุด</h4><p>เลือกหลายทรัพย์สินพร้อมกัน</p></a>
+      <a class="action-card search" href="../require/index.html"><span class="action-icon">📝</span><h4>เตรียมใบเบิก</h4><p>ยังไม่ตัดสต็อกจริง</p></a>
     </div>
   </div>
 </div>
@@ -579,12 +584,16 @@ function onPickerItemChange(screen){
   renderItemCard(screen,item,currentMode[screen]);
 }
 
+function openRequestedMode(){
+  const mode=new URLSearchParams(location.search).get('mode');
+  showScreen(['checkin','checkout','search','stock'].includes(mode)?mode:'home');
+}
 function saveSettings(){
   const url=(document.getElementById('input-url').value.trim().replace(/\/$/,'')||'proxy');
   const token=(document.getElementById('input-token').value.trim()||'proxy');
   CONFIG={url,token};
   localStorage.setItem('snipeit_cfg',JSON.stringify(CONFIG));
-  showScreen('home');checkConnection();
+  openRequestedMode();checkConnection();
 }
 function showSetup(){
   document.getElementById('input-url').value=CONFIG.url;
@@ -611,10 +620,10 @@ async function proxyCall(method,p,b){
   });
   const t=await r.text();
   let data={};
-  try{data=t?JSON.parse(t):{};}catch(_){data={raw:t};}
+  try{data=JSON.parse(t);}catch(_){throw new Error('ระบบไม่ได้ส่งข้อมูล JSON');}
   if(!r.ok) throw new Error('HTTP '+r.status);
-  if(data&&data.error){
-    throw new Error(data.message || data.error || 'proxy error');
+  if(data&&(data.error || data.status==='error')){
+    throw new Error(data.message || JSON.stringify(data.messages||data.error||'proxy error'));
   }
   return data;
 }
@@ -756,7 +765,7 @@ function addCurrentItemToBulk(item,type){
   if(type==='consumable' || type==='accessory'){
     qty=parseInt(document.getElementById('co-qty')?.value||1) || 1;
     if(qty<1){ showToast('จำนวนต้องมากกว่า 0','error'); return; }
-    const maxQty=parseInt(type==='consumable' ? (item.remaining||0) : (item.remaining_qty||item.qty_avail||item.remaining||0),10) || 0;
+    const maxQty=parseInt(type==='consumable' ? (item.remaining||0) : (item.remaining_qty??item.qty_avail??item.remaining??0),10) || 0;
     if(qty>maxQty){ showToast('จำนวนเกินคงเหลือ','error'); return; }
   }
 
@@ -766,6 +775,7 @@ function addCurrentItemToBulk(item,type){
     return;
   }
 
+  if(type==='asset' && !AssetAvailability.canCheckout(item)){ showToast('สถานะทรัพย์สินไม่พร้อมเบิก','error'); return; }
   const key=type+'-'+item.id;
   const existing=bulkCheckoutList.find(function(x){ return x.key===key; });
   const payload={
@@ -815,6 +825,7 @@ async function bulkCheckoutAll(){
               const holder=latest.assigned_to.name||latest.assigned_to.username||'-';
               throw new Error('ถูกเบิกอยู่แล้วโดย '+holder);
             }
+            if(!AssetAvailability.canCheckout(latest)) throw new Error('สถานะไม่พร้อมเบิก');
             await apiPost('hardware/'+item.sourceId+'/checkout',{
               checkout_to_type:'user',
               assigned_user:parseInt(userId),
@@ -844,7 +855,7 @@ async function bulkCheckoutAll(){
       }
       if(failed.length){
         alert('สำเร็จ '+successKeys.length+' รายการ\nไม่สำเร็จ '+failed.length+' รายการ\n\n'+failed.join('\n'));
-        showToast('เบิกบางรายการสำเร็จ','success');
+        showToast(successKeys.length?'เบิกบางรายการสำเร็จ':'เบิกไม่สำเร็จ',successKeys.length?'success':'error');
       }else{
         showToast('✓ เบิกทั้งหมดสำเร็จ','success');
       }
@@ -863,7 +874,7 @@ function renderItemCard(screen,item,type){
   if(type==='asset'){
     const status=item.status_label?item.status_label.name:'-';
     const meta=item.status_label&&(item.status_label.status_meta||item.status_label.meta);
-    const bc=meta==='deployable'?'ready':meta==='deployed'?'deployed':'repair';
+    const bc=AssetAvailability.canCheckout(item)?'ready':item.assigned_to?'deployed':'repair';
     const loc=(item.rtd_location&&item.rtd_location.name)||(item.default_location&&item.default_location.name)||(item.location&&item.location.name)||'-';
     const user=item.assigned_to?item.assigned_to.name:'-';
     let btns='';
@@ -881,6 +892,8 @@ function renderItemCard(screen,item,type){
       const checkoutUser=item.assigned_to?(item.assigned_to.name||item.assigned_to.username||'-'):'';
       if(item.assigned_to){
         btns='<div style="background:var(--warn-light);border:1.5px solid #F4A261;border-radius:var(--radius-sm);padding:12px;color:var(--warn);font-size:13px;line-height:1.5">⚠ อุปกรณ์นี้ถูกเบิกอยู่แล้วโดย <b>'+checkoutUser+'</b><br>ไม่สามารถเบิกซ้ำได้จนกว่าจะมีการรับคืน</div>';
+      } else if(!AssetAvailability.canCheckout(item)){
+        btns='<div class="am-error">สถานะทรัพย์สินไม่พร้อมเบิก</div>';
       } else {
         btns='<div class="section-label">การเบิกหลายรายการ</div><div style="font-size:12px;color:var(--text2);margin-bottom:8px">กดเพิ่มเข้ารายการก่อน แล้วไปยืนยันเบิกทั้งหมดที่กล่องด้านล่าง</div><button class="btn-action cout full" style="margin-top:4px" onclick="addCurrentItemToBulk(window._currentCheckoutItem,\'asset\')">➕ เพิ่มเข้ารายการเบิก</button>';
       }
@@ -896,7 +909,7 @@ function renderItemCard(screen,item,type){
     }
     html='<div class="asset-name-lbl">'+(item.name||'-')+'</div><div class="asset-model-lbl">'+(item.category?item.category.name:'-')+'</div><div class="asset-rows"><div class="asset-row"><span class="lbl">คงเหลือ</span><span class="val">'+remaining+' / '+(item.qty||0)+'</span></div><div class="asset-row"><span class="lbl">ราคา/หน่วย</span><span class="val">'+(item.purchase_cost||'-')+'</span></div></div><div class="action-btns">'+btns+'</div>';
   } else {
-    const remaining=item.remaining_qty||item.qty_avail||item.remaining||0;
+    const remaining=item.remaining_qty??item.qty_avail??item.remaining??0;
     let btns='';
     if(screen==='checkin'){
       btns='<button class="btn-action cin full" onclick="loadAccCheckedOut('+item.id+',\''+(item.name||'')+'\')">🔍 ดูรายการที่เบิกออก</button>';
@@ -1140,7 +1153,7 @@ async function loadDeployedAccessories(){
     }
     let html = '<div style="margin-bottom:8px;font-size:12px;color:var(--text2)">พบ '+rows.length+' รายการที่มีการยืมออก</div>';
     rows.forEach(function(item){
-      const borrowed = (item.qty||0) - (item.remaining_qty||item.qty_avail||item.remaining||0);
+      const borrowed = (item.qty||0) - (item.remaining_qty??item.qty_avail??item.remaining??0);
       const name = item.name || '-';
       const cat = item.category ? item.category.name : '-';
       html += '<div style="background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:10px 13px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px">';
@@ -1201,7 +1214,7 @@ function renderAssets(assets){
     const loc=(a.rtd_location&&a.rtd_location.name)||(a.default_location&&a.default_location.name)||(a.location&&a.location.name)||'-';
     const status=a.status_label?a.status_label.name:'-';
     const meta=a.status_label&&(a.status_label.status_meta||a.status_label.meta);
-    const bc=meta==='deployable'?'ready':meta==='deployed'?'deployed':'repair';
+    const bc=AssetAvailability.canCheckout(item)?'ready':item.assigned_to?'deployed':'repair';
     return '<div class="stock-item"><div class="stock-icon">📦</div><div class="stock-info"><div class="stock-name">'+(a.name||'-')+'</div><div class="stock-loc">'+loc+'</div><div class="stock-tag">'+a.asset_tag+'</div></div><span class="badge '+bc+'">'+status+'</span></div>';
   }).join('');
 }
@@ -1219,7 +1232,7 @@ function renderAccessories(items){
   const el=document.getElementById('stock-list');
   if(!items.length){el.innerHTML='<div class="empty-state"><div class="emoji">📭</div><p>ไม่มี Accessory</p></div>';return;}
   el.innerHTML=items.map(a=>{
-    const r=a.remaining_qty||a.qty_avail||a.remaining||0;
+    const r=a.remaining_qty??a.qty_avail??a.remaining??0;
     const bc=r>0?'ready':'repair';
     return '<div class="stock-item"><div class="stock-icon">🔌</div><div class="stock-info"><div class="stock-name">'+(a.name||'-')+'</div><div class="stock-loc">'+(a.category?a.category.name:'-')+'</div><div class="stock-tag">จำนวนทั้งหมด: '+a.qty+'</div></div><span class="badge '+bc+'">คงเหลือ '+r+'</span></div>';
   }).join('');
@@ -1289,9 +1302,8 @@ window.onload=()=>{
     CONFIG=JSON.parse(saved);
     if(!CONFIG.url)CONFIG.url='proxy';
     if(!CONFIG.token)CONFIG.token='proxy';
-    showScreen('home');
+    openRequestedMode();
     checkConnection();
-    loadUsersDropdown();
   } else {
     document.getElementById('input-url').value='proxy';
     document.getElementById('input-token').value='proxy';
@@ -1302,3 +1314,4 @@ window.onload=()=>{
 <div class="loading-overlay" id="loading-overlay"><div class="spin"></div><div class="loading-txt">กำลังดำเนินการ...</div></div>
 </body>
 </html>
+

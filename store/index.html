@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ระบบทะเบียนทรัพย์สิน</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
@@ -47,8 +47,10 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);
   margin-top:18px;text-align:center;font-size:12px;color:var(--text3)
 }
 </style>
+<link rel="stylesheet" href="../assets/ui-v2.css">
 </head>
-<body>
+<body class="am-module am-store-menu">
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>เมนูคลัง · v2.0</span></nav>
   <div class="wrap">
     <div class="hero">
       <img src="LoGoGolden.png" style="width:120px;height:120px;object-fit:contain;mix-blend-mode:multiply;margin-bottom:12px">
@@ -74,7 +76,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);
         <div class="desc">ใช้จัดการข้อมูลหลัก เพิ่ม แก้ไข ลบ และดูแลโครงสร้างข้อมูล</div>
       </a>
 
-      <a class="card" href="report.html">
+      <a class="card" href="../report/report.html">
         <div class="topline t-exec"></div>
         <div class="icon">📊</div>
         <div class="title">Report / Executive</div>
@@ -83,7 +85,8 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);
       </a>
     </div>
 
-    <div class="footer">ให้อัปโหลดไฟล์นี้เป็น <b>index.html</b></div>
+    <div class="footer">ระบบบริหารทรัพย์สิน</div>
   </div>
 </body>
 </html>
+

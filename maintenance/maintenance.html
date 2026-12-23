@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ระบบการซ่อมแซมบำรุงรักษา</title>
 <link rel="icon" href="LoGoGolden.png" type="image/png">
 <style>
@@ -113,8 +113,10 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 .empty{padding:36px 18px;text-align:center;color:var(--text2)}
 </style>
+<link rel="stylesheet" href="../assets/ui-v2.css">
 </head>
-<body>
+<body class="am-module am-maint">
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>แจ้งและติดตามซ่อม · v2.0</span></nav>
 
 <div id="screen-setup" class="screen">
   <div class="setup-card">
@@ -159,6 +161,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
       <button class="btn" onclick="openCreateModal()">+ เพิ่มงานซ่อม</button>
       <button class="btn btn-secondary" onclick="loadAll()">↻ รีเฟรช</button>
       <button class="btn btn-blue" onclick="renderMaintenances()">ดูงานเปิดทั้งหมด</button>
+      <a class="btn btn-secondary am-inline-link" href="history.html">ประวัติการซ่อม</a>
       <button class="btn btn-secondary" onclick="document.getElementById('main-search').value='';renderMaintenances()">ล้างค้นหา</button>
     </div>
 
@@ -362,7 +365,7 @@ async function proxyCall(method,p,b){
   let data={}; try{data=t?JSON.parse(t):{};}catch(_){throw new Error('Proxy ไม่ได้ส่งข้อมูล JSON');}
   if(!r.ok) throw new Error('HTTP '+r.status);
   const err=getResponseError(data); if(err) throw new Error(err);
-  if(data.error) throw new Error(String(data.error));
+  if(data.error||data.status==='error') throw new Error(data.message||JSON.stringify(data.messages||data.error));
   return data;
 }
 async function apiGet(p){return proxyCall('GET',p,null);}
@@ -953,3 +956,4 @@ else initMaintenance();
 </script>
 </body>
 </html>
+

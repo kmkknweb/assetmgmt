@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin — ระบบจัดการทรัพย์สิน</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
@@ -92,8 +92,10 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 .warn-box .warn-btn{margin-top:8px;display:inline-block;background:var(--warn);color:white;border:none;border-radius:6px;padding:5px 14px;font-size:12px;cursor:pointer;font-family:'Sarabun',sans-serif;font-weight:600}
 .req{color:var(--danger)}
 </style>
+<link rel="stylesheet" href="../assets/ui-v2.css">
 </head>
-<body>
+<body class="am-module am-admin">
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>จัดการทะเบียน · v2.0</span></nav>
 
 <!-- SETUP -->
 <div id="sc-setup" class="screen active">
@@ -296,7 +298,7 @@ function apiCall(method,path,body,onDone,onFail){
     .then(function(r){
       return r.text().then(function(t){
         var data={};
-        try{ data=t?JSON.parse(t):{}; }catch(_){ data={raw:t}; }
+        try{ data=JSON.parse(t); }catch(_){ throw new Error('ระบบไม่ได้ส่งข้อมูล JSON'); }
         if(!r.ok){
           var detail='';
           if(data&&data.messages){
@@ -314,8 +316,8 @@ function apiCall(method,path,body,onDone,onFail){
           }
           throw new Error('HTTP '+r.status+(detail?' — '+detail:''));
         }
-        if(data&&data.error){
-          throw new Error(data.message || data.error);
+        if(data&&(data.error||data.status==='error')){
+          throw new Error(data.message || JSON.stringify(data.messages||data.error));
         }
         return data;
       });
@@ -497,11 +499,12 @@ function openModal(type,item){
   document.getElementById('modal-box').innerHTML='<div class="loading"><div class="spinner"></div> กำลังโหลด...</div>';
   document.getElementById('modal-ov').classList.add('show');
 
-  var pending=3;
-  function done(){ pending--; if(pending===0) build(); }
-  apiCall('GET','categories?limit=200',null,function(d){DB.categories=d.rows||[];done();});
-  apiCall('GET','locations?limit=500',null,function(d){DB.locations=d.rows||[];done();});
-  apiCall('GET','models?limit=200',null,function(d){DB.models=d.rows||[];done();});
+  var pending=3, failed=false;
+  function done(){ pending--; if(pending===0&&!failed) build(); }
+  function fail(){ failed=true; document.getElementById('modal-box').innerHTML='<h3>โหลดข้อมูลไม่สำเร็จ</h3><p>กรุณาปิดแล้วเปิดใหม่อีกครั้ง</p><button class="btn-cancel" onclick="closeModal()">ปิด</button>'; }
+  apiCall('GET','categories?limit=200',null,function(d){DB.categories=d.rows||[];done();},fail);
+  apiCall('GET','locations?limit=500',null,function(d){DB.locations=d.rows||[];done();},fail);
+  apiCall('GET','models?limit=200',null,function(d){DB.models=d.rows||[];done();},fail);
 
   function build(){
     var titles={asset:'Asset',consumable:'Consumable',accessory:'Accessory',
@@ -812,3 +815,4 @@ window.onload=function(){
 </script>
 </body>
 </html>
+
