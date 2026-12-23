@@ -113,10 +113,10 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 .empty{padding:36px 18px;text-align:center;color:var(--text2)}
 </style>
-<link rel="stylesheet" href="../assets/ui-v2.css">
+<link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 </head>
 <body class="am-module am-maint">
-<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>แจ้งและติดตามซ่อม · v2.0</span></nav>
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>แจ้งและติดตามซ่อม · v2.1</span></nav>
 
 <div id="screen-setup" class="screen">
   <div class="setup-card">
@@ -153,12 +153,13 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
       <span class="server-url" id="status-url"></span>
     </div>
 
-    <div class="kpis">
+    <div class="am-repair-summary"><div class="kpis">
       <div class="kpi"><div class="n" id="kpi-open">0</div><div class="t">กำลังซ่อม</div></div>
           </div>
 
+    <div class="am-repair-primary"><h2>จัดการงานซ่อม</h2><p>สร้างงานซ่อมใหม่ หรือตรวจสอบรายการที่ต้องดำเนินการ</p><button class="btn" onclick="openCreateModal()">+ แจ้งซ่อม / ส่งซ่อม</button></div></div>
+    <section class="am-panel am-repair-filter"><h2>ค้นหางานซ่อมที่เปิดอยู่</h2>
     <div class="top-actions">
-      <button class="btn" onclick="openCreateModal()">+ เพิ่มงานซ่อม</button>
       <button class="btn btn-secondary" onclick="loadAll()">↻ รีเฟรช</button>
       <button class="btn btn-blue" onclick="renderMaintenances()">ดูงานเปิดทั้งหมด</button>
       <a class="btn btn-secondary am-inline-link" href="history.html">ประวัติการซ่อม</a>
@@ -169,7 +170,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
       <input id="main-search" placeholder="ค้นหาจากชื่อทรัพย์สิน, รหัส, หัวข้องานซ่อม..." oninput="renderMaintenances()">
     </div>
 
-    <div id="maint-list"></div>
+    </section><div id="maint-list"></div>
   </div>
 </div>
 
@@ -956,4 +957,3 @@ else initMaintenance();
 </script>
 </body>
 </html>
-

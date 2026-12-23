@@ -92,10 +92,10 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 .warn-box .warn-btn{margin-top:8px;display:inline-block;background:var(--warn);color:white;border:none;border-radius:6px;padding:5px 14px;font-size:12px;cursor:pointer;font-family:'Sarabun',sans-serif;font-weight:600}
 .req{color:var(--danger)}
 </style>
-<link rel="stylesheet" href="../assets/ui-v2.css">
+<link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 </head>
 <body class="am-module am-admin">
-<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>จัดการทะเบียน · v2.0</span></nav>
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>จัดการทะเบียน · v2.1</span></nav>
 
 <!-- SETUP -->
 <div id="sc-setup" class="screen active">
@@ -113,30 +113,30 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 <!-- HOME -->
 <div id="sc-home" class="screen">
   <div class="hdr">
-    <div class="hdr-l"><div><div class="hdr-title">Admin Panel</div><div class="hdr-sub" id="hdr-sub">กำลังเชื่อมต่อ...</div></div></div>
+    <div class="hdr-l"><div><div class="hdr-title">จัดการทะเบียนทรัพย์สิน</div><div class="hdr-sub" id="hdr-sub">กำลังเชื่อมต่อ...</div></div></div>
     <button class="btn-sm" onclick="goSetup()">⚙ ตั้งค่า</button>
   </div>
   <div class="content">
-    <div style="font-size:20px;font-weight:700;margin-bottom:4px">จัดการระบบ</div>
-    <div style="font-size:13px;color:var(--text2);margin-bottom:16px">เลือกหมวดหมู่ที่ต้องการ</div>
+    <div class="am-admin-intro"><h1>จัดการข้อมูลหลัก</h1><p>เลือกประเภทข้อมูลที่ต้องการดู เพิ่ม หรือแก้ไข</p></div>
     <div class="menu-grid">
-      <div class="mc" onclick="go('asset')"><div class="bar" style="background:var(--blue)"></div><div class="ico">📦</div><h4>Asset</h4><p>เพิ่ม/แก้ไข/ลบ</p></div>
-      <div class="mc" onclick="go('consumable')"><div class="bar" style="background:var(--warn)"></div><div class="ico">🧴</div><h4>Consumable</h4><p>เพิ่ม/แก้ไข/ลบ</p></div>
-      <div class="mc" onclick="go('accessory')"><div class="bar" style="background:var(--green)"></div><div class="ico">🔌</div><h4>Accessory</h4><p>เพิ่ม/แก้ไข/ลบ</p></div>
-      <div class="mc" onclick="go('location')"><div class="bar" style="background:#2E86AB"></div><div class="ico">📍</div><h4>Location</h4><p>เพิ่ม/แก้ไข/ลบ</p></div>
-      <div class="mc" onclick="go('category')"><div class="bar" style="background:var(--purple)"></div><div class="ico">🏷️</div><h4>Category &amp; Model</h4><p>เพิ่ม/แก้ไข/ลบ</p></div>
-      <div class="mc" onclick="go('user')"><div class="bar" style="background:var(--gold)"></div><div class="ico">👤</div><h4>User</h4><p>เพิ่ม/แก้ไข/ลบ</p></div>
-      <div class="mc" onclick="go('alert')"><div class="bar" style="background:var(--danger)"></div><div class="ico">🔔</div><h4>แจ้งเตือน</h4><p>ของใกล้หมด/ซ่อม</p></div>
-      <div class="mc" onclick="go('qr')"><div class="bar" style="background:var(--blue)"></div><div class="ico">🔲</div><h4>QR Label</h4><p>พิมพ์ติดของ</p></div>
+      <button class="mc" type="button" onclick="go('asset')"><div class="bar" style="background:var(--blue)"></div><div class="ico">📦</div><h4>ทรัพย์สิน</h4><p>เพิ่ม/แก้ไข/ลบ</p></button>
+      <button class="mc" type="button" onclick="go('consumable')"><div class="bar" style="background:var(--warn)"></div><div class="ico">🧴</div><h4>วัสดุสิ้นเปลือง</h4><p>เพิ่ม/แก้ไข/ลบ</p></button>
+      <button class="mc" type="button" onclick="go('accessory')"><div class="bar" style="background:var(--green)"></div><div class="ico">🔌</div><h4>อุปกรณ์เสริม</h4><p>เพิ่ม/แก้ไข/ลบ</p></button>
+      <button class="mc" type="button" onclick="go('location')"><div class="bar" style="background:#2E86AB"></div><div class="ico">📍</div><h4>สถานที่จัดเก็บ</h4><p>เพิ่ม/แก้ไข/ลบ</p></button>
+      <button class="mc" type="button" onclick="go('category')"><div class="bar" style="background:var(--purple)"></div><div class="ico">🏷️</div><h4>หมวดหมู่และรุ่น</h4><p>เพิ่ม/แก้ไข/ลบ</p></button>
+      <button class="mc" type="button" onclick="go('user')"><div class="bar" style="background:var(--gold)"></div><div class="ico">👤</div><h4>ผู้ใช้งาน</h4><p>เพิ่ม/แก้ไข/ลบ</p></button>
+      <button class="mc" type="button" onclick="go('alert')"><div class="bar" style="background:var(--danger)"></div><div class="ico">🔔</div><h4>แจ้งเตือน</h4><p>ของใกล้หมด/ซ่อม</p></button>
+      <button class="mc" type="button" onclick="go('qr')"><div class="bar" style="background:var(--blue)"></div><div class="ico">🔲</div><h4>ป้าย QR</h4><p>พิมพ์ติดของ</p></button>
+
     </div>
   </div>
 </div>
 
 <!-- ASSET -->
 <div id="sc-asset" class="screen">
-  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">📦 จัดการ Asset</div></div></div></div>
+  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">📦 จัดการทรัพย์สิน</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="top-bar"><input class="search-box" placeholder="ค้นหาชื่อ / Asset Tag..." oninput="filterList('asset',this.value)"/><button class="btn-add" onclick="openModal('asset',null)">+ เพิ่ม</button></div>
     <div id="list-asset"></div>
   </div>
@@ -144,9 +144,9 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 <!-- CONSUMABLE -->
 <div id="sc-consumable" class="screen">
-  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">🧴 จัดการ Consumable</div></div></div></div>
+  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">🧴 จัดการวัสดุสิ้นเปลือง</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="top-bar"><input class="search-box" placeholder="ค้นหา..." oninput="filterList('consumable',this.value)"/><button class="btn-add" onclick="openModal('consumable',null)">+ เพิ่ม</button></div>
     <div id="list-consumable"></div>
   </div>
@@ -154,9 +154,9 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 <!-- ACCESSORY -->
 <div id="sc-accessory" class="screen">
-  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">🔌 จัดการ Accessory</div></div></div></div>
+  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">🔌 จัดการอุปกรณ์เสริม</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="top-bar"><input class="search-box" placeholder="ค้นหา..." oninput="filterList('accessory',this.value)"/><button class="btn-add" onclick="openModal('accessory',null)">+ เพิ่ม</button></div>
     <div id="list-accessory"></div>
   </div>
@@ -164,9 +164,9 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 <!-- LOCATION -->
 <div id="sc-location" class="screen">
-  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">📍 จัดการ Location</div></div></div></div>
+  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">📍 จัดการสถานที่จัดเก็บ</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="top-bar"><input class="search-box" placeholder="ค้นหา..." oninput="filterList('location',this.value)"/><button class="btn-add" onclick="openModal('location',null)">+ เพิ่ม</button></div>
     <div id="list-location"></div>
   </div>
@@ -176,7 +176,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 <div id="sc-category" class="screen">
   <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">🏷️ Category &amp; Model</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="sec-title">Category</div>
     <div class="top-bar"><input class="search-box" placeholder="ค้นหา Category..." oninput="filterList('category',this.value)"/><button class="btn-add" onclick="openModal('category',null)">+ เพิ่ม</button></div>
     <div id="list-category"></div>
@@ -188,9 +188,9 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 <!-- USER -->
 <div id="sc-user" class="screen">
-  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">👤 จัดการ User</div></div></div></div>
+  <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">👤 จัดการผู้ใช้งาน</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="top-bar"><input class="search-box" placeholder="ค้นหา..." oninput="filterList('user',this.value)"/><button class="btn-add" onclick="openModal('user',null)">+ เพิ่ม</button></div>
     <div id="list-user"></div>
   </div>
@@ -200,7 +200,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 <div id="sc-alert" class="screen">
   <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">🔔 การแจ้งเตือน</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="sec-title">⚠ Consumable ใกล้หมด</div>
     <div id="alert-cons"></div>
     <div class="sec-title">⚠ Accessory ใกล้หมด</div>
@@ -214,7 +214,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 <div id="sc-qr" class="screen">
   <div class="hdr"><div class="hdr-l"><div><div class="hdr-title">🔲 พิมพ์ QR Label</div></div></div></div>
   <div class="content">
-    <button class="back-btn" onclick="go('home')">← กลับ</button>
+    <button class="back-btn" onclick="go('home')">← เมนูจัดการทะเบียน</button>
     <div class="top-bar"><input class="search-box" id="qr-search" placeholder="ค้นหาชื่อหรือ Asset Tag..." oninput="searchQR(this.value)"/></div>
     <div id="list-qr"></div>
   </div>
@@ -815,4 +815,3 @@ window.onload=function(){
 </script>
 </body>
 </html>
-

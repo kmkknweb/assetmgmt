@@ -12,7 +12,7 @@ assert.equal((read('index.html').match(/class="task(?: featured)?"/g)||[]).lengt
 function context(page, options={}) {
  const elements=new Map();
  const get=id=>{if(!elements.has(id)) elements.set(id,{value:'',textContent:'',innerHTML:'',hidden:false,style:{},classList:{add(){},remove(){},toggle(){}},selectedOptions:[{textContent:'งานใหญ่'}]});return elements.get(id)};
- const ctx=vm.createContext({console:{log(){},warn(){}},URLSearchParams,window:{addEventListener(){}},document:{getElementById:get,querySelectorAll:()=>[]},alert(){},confirm:()=>true,setTimeout(){},...options});
+ const ctx=vm.createContext({console:{log(){},warn(){}},URLSearchParams,window:{addEventListener(){}},document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){},body:{dataset:{}}},alert(){},confirm:()=>true,setTimeout(){},...options});
  vm.runInContext(read('assets/availability.js'),ctx);
  for(let s of scripts(page)){if(page==='eventasset/index.html')s=s.replace(/^init\(\);/m,'');vm.runInContext(s,ctx);}
  return {ctx,get,run:s=>vm.runInContext(s,ctx)};
@@ -23,6 +23,18 @@ function context(page, options={}) {
  for(const item of [{id:1,status_label:{status_type:'undeployable'}},{id:2,status_label:{status_type:'pending'}},{id:3,status_label:{status_type:'deployable'},assigned_to:{id:1}},{id:4,status_label:{}}]) assert.equal(avail.run('AssetAvailability.canCheckout('+JSON.stringify(item)+')'),false);
  assert.equal(avail.run("normalizeStockItem({id:1,remaining_qty:0,qty_avail:10},'Accessory').disabled"),true);
  assert.equal(avail.run("normalizeAssetItem({id:1,status_label:{status_type:'pending'}}).disabled"),true);
+ const store=context('store/store.html',{location:{search:'',replace:path=>{store.get('redirect').value=path}}});
+ assert.equal(read('store/store.html').includes('id="screen-home"'),false);
+ assert.equal(store.run('openRequestedMode()'),false);
+ assert.equal(store.get('redirect').value,'../');
+ store.run("location.search='?mode=checkout';showScreen=(n)=>{document.getElementById('route').value=n};openRequestedMode()");
+ assert.equal(store.get('route').value,'checkout');
+ store.run("renderAssets([{id:1,name:'Test asset',asset_tag:'A1',status_label:{name:'Ready to Deploy',status_type:'deployable'}}])");
+ assert.match(store.get('stock-list').innerHTML,/Test asset/);
+ assert.match(store.get('stock-list').innerHTML,/badge ready/);
+ store.run('bulkCheckoutList=[];renderBulkList()');
+ assert.equal(store.get('am-queue-count').textContent,'0 รายการ');
+ for(const p of ['store/index.html','maintenance/index.html'])assert.match(read(p),/location.replace\('\.\.\/'\)/);
  const bulk=context('store/bulk-asset-checkout.html');
  bulk.run("renderAssetList=()=>{};renderSelectedList=()=>{};currentAssets=[{id:1,status_label:{status_type:'deployable'}},{id:2,status_label:{status_type:'undeployable'}},{id:3,assigned_to:{id:1},status_label:{status_type:'deployable'}}];selectAllReady()");
  assert.equal(bulk.run('selectedMap.size'),1);
@@ -46,3 +58,4 @@ function context(page, options={}) {
  assert.match(event.get('am-print-event').textContent,/ธูป/);
  console.log('PASS: script syntax, portal links, readiness, zero stock, bulk selection, report pagination/error handling, event sizes and complete print.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+

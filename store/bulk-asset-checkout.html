@@ -91,26 +91,26 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 @media (max-width: 980px){.layout{grid-template-columns:1fr}}
 @media (max-width: 760px){.filter-grid{grid-template-columns:1fr}.asset-top{grid-template-columns:auto 1fr}.check-wrap{grid-column:1 / -1;align-items:flex-start}}
 </style>
-<link rel="stylesheet" href="../assets/ui-v2.css">
+<link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 <script src="../assets/availability.js"></script>
 </head>
 <body class="am-module am-bulk">
-<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>เบิกแบบชุด · v2.0</span></nav>
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>เบิกแบบชุด · v2.1</span></nav>
 <div class="header">
   <div class="header-left">
     <img class="header-logo" src="LoGoGolden.png" alt="">
     <div>
       <div class="header-title">ระบบเบิก Asset แบบชุด</div>
-      <div class="header-sub">Prototype สำหรับพัสดุชนิดเดียวกันจำนวนมาก</div>
+      <div class="header-sub">เลือกหลายรายการพร้อมกัน แล้วตรวจสอบก่อนยืนยัน</div>
     </div>
   </div>
-  <a class="btn-link" href="store.html">← กลับหน้าหลัก Store</a>
+  <a class="btn-link" href="store.html?mode=checkout">เบิกทีละรายการ</a>
 </div>
 
 <div class="page">
   <div class="hero">
     <h1>เบิก Asset แบบชุด</h1>
-    <p>เลือกหมวดหมู่และโมเดล หรือค้นหาจากชื่อ เพื่อดึง Asset ชนิดเดียวกันขึ้นมาหลายรายการในครั้งเดียว จากนั้นติ๊กเลือกเฉพาะตัวที่ต้องการเบิก แล้วค่อยยืนยันส่งเข้า Snipe-IT พร้อมกันทีละหลายรายการ</p>
+    <p>ค้นหา เลือกพัสดุที่พร้อมใช้ และยืนยันรายการพร้อมกัน</p>
   </div>
 
   <div class="layout">
@@ -120,7 +120,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
         <div class="filter-grid">
           <div class="field">
             <label>คำค้น</label>
-            <input id="search-q" placeholder="เช่น เก้าอี้, โต๊ะ, ไมค์">
+            <input id="search-q" onkeydown="if(event.key==='Enter')runSearch()" placeholder="เช่น เก้าอี้, โต๊ะ, ไมค์">
           </div>
           <div class="field">
             <label>หมวดหมู่</label>
@@ -136,7 +136,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
           </div>
           <button class="btn-primary" onclick="runSearch()">ค้นหา</button>
         </div>
-        <div class="muted">แนวคิดของหน้านี้คือเก็บเป็น Asset เหมือนเดิม แต่ช่วยให้เลือกหลายตัวได้เร็วขึ้น โดยไม่ต้องไล่เปิดทีละรายการ</div>
+
       </div>
 
       <div class="card" style="margin-top:16px">
@@ -154,7 +154,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
       </div>
     </div>
 
-    <aside>
+    <aside class="am-queue">
       <div class="card">
         <div class="section-title">ชุดรายการที่เลือก</div>
         <div class="panel-summary">
@@ -187,7 +187,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
           <button class="btn-primary" onclick="submitBulkCheckout()">ยืนยันเบิกทั้งหมด</button>
           <button class="btn-danger" onclick="clearSelection()">ล้างรายการ</button>
         </div>
-        <div class="muted">ต้นแบบนี้จะส่งเข้า Snipe-IT ทีละ Asset แบบอัตโนมัติ แต่คนใช้งานเลือกหลายรายการได้จากหน้าเดียว</div>
+        <div class="muted">ตรวจสอบผู้รับและรายการก่อนยืนยันเบิกจริง</div>
       </div>
     </aside>
   </div>
@@ -532,4 +532,3 @@ window.addEventListener('load', async function(){
 </script>
 </body>
 </html>
-

@@ -158,11 +158,11 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 .btn-remove-mini{background:#FDE8D8;color:var(--danger);border:1px solid #E8C7AE;border-radius:8px;padding:6px 9px;font-size:12px;font-family:'Sarabun',sans-serif;cursor:pointer}
 .small-note{font-size:11px;color:var(--text3);line-height:1.5;margin-top:6px}
 </style>
-<link rel="stylesheet" href="../assets/ui-v2.css">
+<link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 <script src="../assets/availability.js"></script>
 </head>
 <body class="am-module am-store">
-<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>คลังทรัพย์สิน · v2.0</span></nav>
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>คลังทรัพย์สิน · v2.1</span></nav>
 
 <div id="screen-setup" class="screen active">
   <div class="setup-card">
@@ -183,120 +183,90 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
   </div>
 </div>
 
-<div id="screen-home" class="screen">
-  <div class="header">
-    <div class="header-left">
-      <img class="header-logo" src="LoGoGolden.png" alt="โลโก้"/>
-      <div><div class="header-title">คลังทรัพย์สิน</div><div class="header-sub" id="header-sub">กำลังเชื่อมต่อ...</div></div>
-    </div>
-    <button class="btn-settings" onclick="showSetup()">⚙ ตั้งค่า</button>
+<div class="am-store-workbar no-print">
+  <div class="am-task-switch" aria-label="เปลี่ยนงานคลัง">
+    <a data-mode="checkout" href="?mode=checkout">↑ เบิกพัสดุ</a>
+    <a data-mode="checkin" href="?mode=checkin">↓ รับคืน / รับเข้า</a>
+    <a data-mode="search" href="?mode=search">ค้นหาทรัพย์สิน</a>
+    <a data-mode="stock" href="?mode=stock">ตรวจสต็อก</a>
+    <a href="bulk-asset-checkout.html">เบิกแบบชุด</a>
   </div>
-  <div class="home-content">
-    <div class="status-bar">
-      <div class="status-dot" id="status-dot"></div>
-      <span id="status-text">กำลังเชื่อมต่อ...</span>
-      <span class="server-url" id="status-url"></span>
-    </div>
-    <div class="greeting">
-      <img src="LoGoGolden.png" style="width:56px;height:56px;object-fit:contain;mix-blend-mode:multiply" alt="โลโก้"/>
-      <h3>สมาคมปึงเถ่ากงม่าขอนแก่น</h3>
-      <p>ระบบจัดการทรัพย์สิน</p>
-    </div>
-    <div class="action-grid">
-      <button type="button" class="action-card checkin" onclick="showScreen('checkin')"><span class="action-icon">📥</span><h4>รับของเข้า</h4><p>Check-in ทรัพย์สิน</p></button>
-      <button type="button" class="action-card checkout" onclick="showScreen('checkout')"><span class="action-icon">📤</span><h4>เบิกของออก</h4><p>Check-out ทรัพย์สิน</p></button>
-      <button type="button" class="action-card search" onclick="showScreen('search')"><span class="action-icon">🔍</span><h4>ค้นหา</h4><p>ค้นหาทรัพย์สิน</p></button>
-      <button type="button" class="action-card stock" onclick="showScreen('stock')"><span class="action-icon">📋</span><h4>ดูสต็อก</h4><p>รายการทั้งหมด</p></button>
-      <a class="action-card checkout" href="bulk-asset-checkout.html"><span class="action-icon">📦</span><h4>เบิกแบบชุด</h4><p>เลือกหลายทรัพย์สินพร้อมกัน</p></a>
-      <a class="action-card search" href="../require/index.html"><span class="action-icon">📝</span><h4>เตรียมใบเบิก</h4><p>ยังไม่ตัดสต็อกจริง</p></a>
-    </div>
-  </div>
+  <div class="am-connection" role="status"><span class="status-dot" id="status-dot"></span><span id="status-text">กำลังเชื่อมต่อ…</span><span id="status-url" hidden></span><span id="header-sub" hidden></span><button class="btn-settings" onclick="showSetup()">ตั้งค่า</button></div>
 </div>
-
 <div id="screen-checkin" class="screen">
-  <div class="header">
-    <div class="header-left"><img class="header-logo" src="LoGoGolden.png" style="width:42px;height:42px;object-fit:contain;mix-blend-mode:multiply" alt=""/><div><div class="header-title">สมาคมปึงเถ่ากงม่าขอนแก่น</div><div class="header-sub">ระบบจัดการทรัพย์สิน</div></div></div>
-  </div>
-  <div class="screen-content">
-    <button class="back-btn" onclick="showScreen('home')">← กลับ</button>
+  <div class="am-page-title"><div><h1>รับคืน / รับเข้าคลัง</h1><p>ค้นหาหรือสแกนพัสดุ จากนั้นตรวจสอบและยืนยันรับคืน</p></div></div>
+  <div class="screen-content am-workspace"><div class="am-main-column"><section class="am-panel am-selection-panel"><h2>เลือกพัสดุ</h2>
+
     <div class="type-tabs">
-      <div class="type-tab active" onclick="setMode('checkin','asset',this)">📦 Asset</div>
-      <div class="type-tab" onclick="setMode('checkin','consumable',this)">🧴 Consumable</div>
-      <div class="type-tab" onclick="setMode('checkin','accessory',this)">🔌 Accessory</div>
+      <button type="button" class="type-tab active" onclick="setMode('checkin','asset',this)">ทรัพย์สิน</button>
+      <button type="button" class="type-tab" onclick="setMode('checkin','consumable',this)">วัสดุสิ้นเปลือง</button>
+      <button type="button" class="type-tab" onclick="setMode('checkin','accessory',this)">อุปกรณ์เสริม</button>
     </div>
-    <div class="search-row">
+    <label class="am-field-title" for="checkin-search">ค้นหาด้วยชื่อหรือรหัส</label><div class="search-row">
       <input type="text" id="checkin-search" placeholder="พิมพ์ 2 ตัวเพื่อค้นหา..." oninput="liveSearch('checkin')"/>
-      <button class="btn-qr" onclick="toggleQR('checkin')">📷</button>
+      <button class="btn-qr" onclick="toggleQR('checkin')">สแกน QR</button>
       <div class="search-dropdown" id="checkin-dd"></div>
     </div>
     <div id="checkin-picker-wrap" style="display:block;margin-bottom:12px">
-      <div class="section-label" style="margin-top:4px">เลือกจากรายการ</div>
+      <div class="section-label" style="margin-top:4px">หรือเลือกจากหมวดหมู่</div>
       <select id="checkin-cat-select" class="field-input" onchange="onPickerCategoryChange('checkin')">
         <option value="">-- เลือกหมวดหมู่ --</option>
       </select>
       <select id="checkin-model-select" class="field-input" style="display:none" onchange="onPickerModelChange('checkin')">
-        <option value="">-- เลือกโมเดล --</option>
+        <option value="">-- เลือกรุ่น --</option>
       </select>
       <select id="checkin-item-select" class="field-input" onchange="onPickerItemChange('checkin')">
         <option value="">-- เลือกรายการ --</option>
       </select>
-      <div style="font-size:12px;color:var(--text2);margin-top:-2px">สามารถใช้ช่องค้นหาด้านบนได้ตามเดิม หรือเลือกจากรายการด้านล่างก็ได้</div>
+
     </div>
     <div class="qr-section" id="checkin-qr-section">
       <div class="qr-wrapper"><div id="qr-reader"></div></div>
       <button class="btn-stop-qr" onclick="stopQR('checkin')">✕ หยุดสแกน</button>
     </div>
-    <button class="btn-deployed" id="btn-show-deployed" onclick="loadDeployedAssets()">📋 ดูรายการที่ถูกยืมอยู่</button>
+    </section><section class="am-panel am-return-tools"><h2>รายการที่ยังไม่ได้คืน</h2><button class="btn-deployed" id="btn-show-deployed" onclick="loadDeployedAssets()">📋 ดูรายการที่ถูกยืมอยู่</button>
     <button class="btn-deployed" id="btn-show-acc-deployed" onclick="loadDeployedAccessories()">📋 ดูรายการ Accessory ที่ถูกยืม</button>
-    <div id="checkin-result" class="asset-result"></div>
+    </section></div><section class="am-result-column"><div class="am-result-hint"><h2>รายละเอียดการรับคืน</h2><p>เลือกรายการจากช่องค้นหา หรือดูรายการที่ถูกยืมอยู่</p></div><div id="checkin-result" class="asset-result"></div></section>
   </div>
 </div>
 
 <div id="screen-checkout" class="screen">
-  <div class="header">
-    <div class="header-left"><img class="header-logo" src="LoGoGolden.png" style="width:42px;height:42px;object-fit:contain;mix-blend-mode:multiply" alt=""/><div><div class="header-title">เบิกของออก</div><div class="header-sub">Check-out</div></div></div>
-  </div>
-  <div class="screen-content">
-    <button class="back-btn" onclick="showScreen('home')">← กลับ</button>
+  <div class="am-page-title"><div><h1>เบิกพัสดุ</h1><p>เลือกพัสดุ ผู้รับ และตรวจรายการก่อนยืนยันเบิก</p></div></div>
+  <div class="screen-content am-workspace"><div class="am-main-column"><section class="am-panel am-selection-panel"><h2>เลือกพัสดุ</h2>
+
     <div class="type-tabs">
-      <div class="type-tab active" onclick="setMode('checkout','asset',this)">📦 Asset</div>
-      <div class="type-tab" onclick="setMode('checkout','consumable',this)">🧴 Consumable</div>
-      <div class="type-tab" onclick="setMode('checkout','accessory',this)">🔌 Accessory</div>
+      <button type="button" class="type-tab active" onclick="setMode('checkout','asset',this)">ทรัพย์สิน</button>
+      <button type="button" class="type-tab" onclick="setMode('checkout','consumable',this)">วัสดุสิ้นเปลือง</button>
+      <button type="button" class="type-tab" onclick="setMode('checkout','accessory',this)">อุปกรณ์เสริม</button>
     </div>
-    <div class="search-row">
+    <label class="am-field-title" for="checkout-search">ค้นหาด้วยชื่อหรือรหัส</label><div class="search-row">
       <input type="text" id="checkout-search" placeholder="พิมพ์ 2 ตัวเพื่อค้นหา..." oninput="liveSearch('checkout')"/>
-      <button class="btn-qr" onclick="toggleQR('checkout')">📷</button>
+      <button class="btn-qr" onclick="toggleQR('checkout')">สแกน QR</button>
       <div class="search-dropdown" id="checkout-dd"></div>
     </div>
     <div id="checkout-picker-wrap" style="display:block;margin-bottom:12px">
-      <div class="section-label" style="margin-top:4px">เลือกจากรายการ</div>
+      <div class="section-label" style="margin-top:4px">หรือเลือกจากหมวดหมู่</div>
       <select id="checkout-cat-select" class="field-input" onchange="onPickerCategoryChange('checkout')">
         <option value="">-- เลือกหมวดหมู่ --</option>
       </select>
       <select id="checkout-model-select" class="field-input" style="display:none" onchange="onPickerModelChange('checkout')">
-        <option value="">-- เลือกโมเดล --</option>
+        <option value="">-- เลือกรุ่น --</option>
       </select>
       <select id="checkout-item-select" class="field-input" onchange="onPickerItemChange('checkout')">
         <option value="">-- เลือกรายการ --</option>
       </select>
-      <div style="font-size:12px;color:var(--text2);margin-top:-2px">สามารถใช้ช่องค้นหาด้านบนได้ตามเดิม หรือเลือกจากรายการด้านล่างก็ได้</div>
+
     </div>
     <div class="qr-section" id="checkout-qr-section">
       <div class="qr-wrapper"><div id="qr-reader2"></div></div>
       <button class="btn-stop-qr" onclick="stopQR('checkout')">✕ หยุดสแกน</button>
     </div>
-    <div id="checkout-result" class="asset-result"></div>
-<div class="sub">
-  หากต้องการเบิกพัสดุประเภท Asset ชนิดเดียวกันจำนวนมากในครั้งเดียว
-  สามารถใช้ระบบเบิกแบบชุดได้ (เช่น เบิกโต๊ะประทับเจ้าพร้อมกัน 30 ชิ้น)
-</div>
+    </section><div id="checkout-result" class="asset-result"></div><div class="am-result-hint"><h2>รายละเอียดพัสดุ</h2><p>เลือกพัสดุที่ต้องการ แล้วกดเพิ่มเข้ารายการเบิก</p></div>
+<a href="bulk-asset-checkout.html" class="am-alt-task">ต้องการเบิก Asset ชนิดเดียวกันหลายชิ้น? <strong>เปิดเบิกแบบชุด →</strong></a></div>
+    <aside class="bulk-panel am-queue">
 
-<a href="bulk-asset-checkout.html" class="btn-secondary" style="margin-top:10px;display:inline-block;">
-  ไปหน้าระบบเบิกแบบชุด →
-</a>
-    <div class="bulk-panel">
-      <h4>รายการรอเบิกหลายรายการ</h4>
-      <div class="bulk-sub">เลือกของทีละรายการจากด้านบน แล้วกดเพิ่มเข้ารายการ จากนั้นค่อยยืนยันเบิกทั้งหมดในครั้งเดียว</div>
+      <div class="am-queue-heading"><h2>รายการรอเบิก</h2><span id="am-queue-count" class="am-count">0 รายการ</span></div>
+      <div class="bulk-sub">ตรวจรายการและผู้รับก่อนยืนยัน</div>
 
       <div class="section-label" style="margin-top:0">เบิกให้ใคร</div>
       <select id="bulk-user-id" class="field-input"><option value="">-- กำลังโหลดรายชื่อผู้รับ --</option></select>
@@ -309,41 +279,37 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
       </div>
 
       <div class="bulk-actions">
-        <button class="btn-action cout" onclick="bulkCheckoutAll()">📤 ยืนยันเบิกทั้งหมด</button>
-        <button class="btn-action cin" onclick="clearBulkList()">🗑 ล้างรายการ</button>
+        <button class="btn-action cout" onclick="bulkCheckoutAll()">ยืนยันเบิกทั้งหมด</button>
+        <button class="btn-action cin" onclick="clearBulkList()">ล้างรายการ</button>
       </div>
       <div class="small-note">ระบบจะส่งเข้า Snipe-IT ทีละรายการแบบอัตโนมัติ แล้วสรุปให้ว่ารายการใดสำเร็จหรือไม่สำเร็จ</div>
-    </div>
+    </aside>
   </div>
 </div>
 
-  
 
 
 
 
-  
+
+
 <div id="screen-search" class="screen">
-  <div class="header">
-    <div class="header-left"><img class="header-logo" src="LoGoGolden.png" style="width:42px;height:42px;object-fit:contain;mix-blend-mode:multiply" alt=""/><div><div class="header-title">ค้นหา</div><div class="header-sub">Search</div></div></div>
-  </div>
+  <div class="am-page-title"><div><h1>ค้นหาทรัพย์สิน</h1><p>ค้นหาจากชื่อ รหัสทรัพย์สิน หรือเลข Serial</p></div></div>
   <div class="screen-content">
-    <button class="back-btn" onclick="showScreen('home')">← กลับ</button>
+
     <div class="search-row">
-      <input type="text" id="search-input" placeholder="ชื่อ, Tag, Serial..."/>
-      <button class="btn-search" onclick="doSearch()">🔎</button>
+      <input type="search" id="search-input" placeholder="ชื่อ, Tag, Serial..." onkeydown="if(event.key==='Enter')doSearch()"/>
+      <button class="btn-search" onclick="doSearch()">ค้นหา</button>
     </div>
-    <div id="search-results"></div>
+    <div id="search-results"><div class="am-result-hint"><h2>ค้นหาตำแหน่งและสถานะทรัพย์สิน</h2><p>พิมพ์คำค้น แล้วกดค้นหา</p></div></div>
   </div>
 </div>
 
 <div id="screen-stock" class="screen">
-  <div class="header">
-    <div class="header-left"><img class="header-logo" src="LoGoGolden.png" style="width:42px;height:42px;object-fit:contain;mix-blend-mode:multiply" alt=""/><div><div class="header-title">สต็อกทรัพย์สิน</div><div class="header-sub" id="stock-count">กำลังโหลด...</div></div></div>
-  </div>
+  <div class="am-page-title"><div><h1>ตรวจสอบสต็อก</h1><p>ดูทรัพย์สิน วัสดุสิ้นเปลือง และอุปกรณ์เสริม</p></div><span class="am-title-meta" id="stock-count" aria-live="polite">กำลังโหลด…</span></div>
   <div class="screen-content">
-    <button class="back-btn" onclick="showScreen('home')">← กลับ</button>
-    <div class="stock-filters">
+
+    <div class="stock-filters" id="stock-type-bar">
       <div class="filter-chip active" onclick="switchStockType('asset',this)">📦 Asset</div>
       <div class="filter-chip" onclick="switchStockType('consumable',this)">🧴 Consumable</div>
       <div class="filter-chip" onclick="switchStockType('accessory',this)">🔌 Accessory</div>
@@ -586,14 +552,15 @@ function onPickerItemChange(screen){
 
 function openRequestedMode(){
   const mode=new URLSearchParams(location.search).get('mode');
-  showScreen(['checkin','checkout','search','stock'].includes(mode)?mode:'home');
+  if(!['checkin','checkout','search','stock'].includes(mode)){location.replace('../');return false;}
+  showScreen(mode); return true;
 }
 function saveSettings(){
   const url=(document.getElementById('input-url').value.trim().replace(/\/$/,'')||'proxy');
   const token=(document.getElementById('input-token').value.trim()||'proxy');
   CONFIG={url,token};
   localStorage.setItem('snipeit_cfg',JSON.stringify(CONFIG));
-  openRequestedMode();checkConnection();
+  if(openRequestedMode())checkConnection();
 }
 function showSetup(){
   document.getElementById('input-url').value=CONFIG.url;
@@ -602,6 +569,9 @@ function showSetup(){
 }
 function showScreen(n){
   stopAllQR();
+  if(n==='home'){location.replace('../');return;}
+  document.body.dataset.mode=n;
+  document.querySelectorAll('.am-task-switch [data-mode]').forEach(a=>{if(a.dataset.mode===n)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+n).classList.add('active');
   if(n==='stock')loadStock();
@@ -639,7 +609,7 @@ async function apiPatch(p,b){
 async function checkConnection(){
   document.getElementById('status-url').textContent=CONFIG.url;
   try{
-    await apiGet('hardware?limit=1');
+    const result=await apiGet('hardware?limit=1');if(!result||!Array.isArray(result.rows))throw new Error('ข้อมูลไม่ถูกต้อง');
     document.getElementById('status-dot').style.background='#2D6A4F';
     document.getElementById('status-text').textContent='เชื่อมต่อสำเร็จ ✓';
     document.getElementById('header-sub').textContent='ออนไลน์';
@@ -698,7 +668,7 @@ async function doLiveSearch(screen,q){
     if(screen==='checkout'&&type==='asset'){
       rows=rows.filter(function(item){
         const meta=item.status_label&&(item.status_label.status_meta||item.status_label.meta);
-        return meta==='deployable' && !item.assigned_to;
+        return AssetAvailability.canCheckout(item);
       });
       if(rows.length===0){dd.innerHTML='<div style="padding:10px;font-size:13px;color:var(--text2)">⚠️ ไม่พบรายการที่พร้อมเบิก — อาจถูกยืมใช้ไปแล้วทั้งหมด</div>';return;}
     }
@@ -732,6 +702,7 @@ function selectItem(screen,item){
 function renderBulkList(){
   const el=document.getElementById('bulk-list');
   if(!el) return;
+  const count=document.getElementById('am-queue-count');if(count)count.textContent=bulkCheckoutList.length+' รายการ';
   if(!bulkCheckoutList.length){
     el.innerHTML='<div class="bulk-empty">ยังไม่มีรายการในชุดเบิก</div>';
     return;
@@ -1146,7 +1117,7 @@ async function loadDeployedAccessories(){
   try {
     const data = await apiGet('accessories?limit=500');
     const allRows = data.rows || [];
-    const rows = allRows.filter(r => (r.qty - (r.remaining_qty || r.qty_avail || r.remaining || 0)) > 0);
+    const rows = allRows.filter(r => (r.qty - (r.remaining_qty ?? r.qty_avail ?? r.remaining ?? 0)) > 0);
     if(!rows.length){
       el.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text2);font-size:13px">ไม่มี Accessory ที่ถูกยืมอยู่</div>';
       return;
@@ -1188,10 +1159,10 @@ async function doSearch(){
   }catch(e){el.innerHTML='<div class="empty-state"><div class="emoji">⚠️</div><p>เกิดข้อผิดพลาด</p></div>';}
 }
 
-async function loadStock(){await switchStockType('asset',document.querySelector('.stock-filters .filter-chip'));}
+async function loadStock(){await switchStockType('asset',document.querySelector('#stock-type-bar .filter-chip'));}
 
 async function switchStockType(type,chip){
-  document.querySelectorAll('.stock-filters:first-of-type .filter-chip').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('#stock-type-bar .filter-chip').forEach(c=>c.classList.remove('active'));
   if(chip)chip.classList.add('active');
   document.getElementById('asset-status-bar').style.display=type==='asset'?'flex':'none';
   const el=document.getElementById('stock-list');
@@ -1213,8 +1184,7 @@ function renderAssets(assets){
   el.innerHTML=assets.map(a=>{
     const loc=(a.rtd_location&&a.rtd_location.name)||(a.default_location&&a.default_location.name)||(a.location&&a.location.name)||'-';
     const status=a.status_label?a.status_label.name:'-';
-    const meta=a.status_label&&(a.status_label.status_meta||a.status_label.meta);
-    const bc=AssetAvailability.canCheckout(item)?'ready':item.assigned_to?'deployed':'repair';
+    const bc=AssetAvailability.canCheckout(a)?'ready':a.assigned_to?'deployed':'repair';
     return '<div class="stock-item"><div class="stock-icon">📦</div><div class="stock-info"><div class="stock-name">'+(a.name||'-')+'</div><div class="stock-loc">'+loc+'</div><div class="stock-tag">'+a.asset_tag+'</div></div><span class="badge '+bc+'">'+status+'</span></div>';
   }).join('');
 }
@@ -1295,6 +1265,10 @@ function showToast(msg,type){
   setTimeout(()=>t.classList.remove('show'),3500);
 }
 
+document.addEventListener('click',function(e){
+ const link=e.target.closest('a[href]');
+ if(link && bulkCheckoutList.length && !confirm('ยังมีรายการที่ไม่ได้ยืนยันเบิก ต้องการออกจากหน้านี้หรือไม่?')) e.preventDefault();
+});
 window.onload=()=>{
   renderBulkList();
   CONFIG={url:'proxy',token:'proxy'};
@@ -1303,12 +1277,10 @@ window.onload=()=>{
     const parsed=saved?JSON.parse(saved):null;
     if(parsed&&typeof parsed==='object') CONFIG={url:parsed.url||'proxy',token:parsed.token||'proxy'};
   } catch(e) { /* invalid or unavailable stored preferences; use the existing proxy */ }
-  openRequestedMode();
-  checkConnection();
+  if(openRequestedMode()) checkConnection();
 };
 </script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <div class="loading-overlay" id="loading-overlay"><div class="spin"></div><div class="loading-txt">กำลังดำเนินการ...</div></div>
 </body>
 </html>
-

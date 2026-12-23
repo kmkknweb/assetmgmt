@@ -111,22 +111,22 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
   .sign-line{border-top:1px solid #666;margin-top:38px;padding-top:6px}
 }
 </style>
-<link rel="stylesheet" href="../assets/ui-v2.css">
+<link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 <script src="../assets/availability.js"></script>
 </head>
 <body class="am-module am-require">
-<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>เตรียมใบเบิก · v2.0</span></nav>
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>เตรียมใบเบิก · v2.1</span></nav>
 <div class="header no-print">
   <img class="header-logo" src="LoGoGolden.png" alt="">
   <div>
-    <div class="header-title">ระบบค้นหาพัสดุและจัดทำใบเบิก</div>
-    <div class="header-sub">สมาคมปึงเถ่ากงม่าขอนแก่น</div>
+    <div class="header-title">เตรียมใบเบิกพัสดุ</div>
+    <div class="header-sub">จัดรายการล่วงหน้าโดยไม่ตัดสต็อก</div>
   </div>
 </div>
 <div class="content">
   <div class="main-col no-print">
     <div class="search-card">
-      <h2>ค้นหาพัสดุ</h2>
+      <h2>ค้นหาและเลือกพัสดุ</h2>
       <div class="search-row">
         <input type="text" id="q" class="search-input" placeholder="พิมพ์ชื่อพัสดุ เช่น ถาด, โต๊ะ, เก้าอี้..." onkeydown="if(event.key==='Enter')doSearch()">
         <button class="btn-search" onclick="doSearch()">🔍 ค้นหา</button>
@@ -137,9 +137,9 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
           <div class="filter-label">ประเภทที่ต้องการ</div>
           <select id="type-select" class="filter-select" onchange="onTypeChange()">
             <option value="">-- เลือกประเภททั้งหมด --</option>
-            <option value="asset">Asset</option>
-            <option value="consumable">Consumable</option>
-            <option value="accessory">Accessory</option>
+            <option value="asset">ทรัพย์สิน</option>
+            <option value="consumable">วัสดุสิ้นเปลือง</option>
+            <option value="accessory">อุปกรณ์เสริม</option>
           </select>
         </div>
         <div class="filter-group">
@@ -165,7 +165,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
   <aside class="side-col no-print">
     <div class="request-panel">
-      <div class="section-title">ใบงานเตรียมพัสดุ</div>
+      <h2 class="am-panel-title">ใบงานเตรียมพัสดุ</h2>
       <div class="request-summary">
         <div class="summary-box">
           <div class="summary-label">จำนวนรายการ</div>
@@ -569,7 +569,6 @@ if(ar.length){
 }
 
 
-      
 
 
 
@@ -584,7 +583,8 @@ if(ar.length){
 
 
 
-  
+
+
   if(cr.length){
     html+='<div class="type-divider">🧴 Consumable ('+cr.length+')</div>';
     cr.forEach(r=>{
@@ -818,4 +818,3 @@ window.addEventListener('load', async ()=>{
 </script>
 </body>
 </html>
-

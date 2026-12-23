@@ -46,29 +46,29 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast.error{border-color:#F4A261;color:#C0392B;background:#FDECEA}
 </style>
-<link rel="stylesheet" href="../assets/ui-v2.css">
+<link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 </head>
 <body class="am-module am-history">
-<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>ประวัติการซ่อม · v2.0</span></nav>
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>ประวัติการซ่อม · v2.1</span></nav>
 <div class="header">
   <div class="header-left">
     <img class="header-logo" src="LoGoGolden.png" alt="">
-    <div><div class="header-title">ประวัติการซ่อม</div><div class="header-sub">ค้นหาเฉพาะทรัพย์สินที่เคยมี maintenance</div></div>
+    <div><div class="header-title">ประวัติการซ่อม</div><div class="header-sub">ค้นหาประวัติซ่อมตามหมวดหมู่และรุ่น</div></div>
   </div>
-  <button class="btn btn-secondary" onclick="location.href='index.html'">← กลับเมนู</button>
+  <a class="btn btn-secondary am-home-link" href="maintenance.html">งานซ่อมที่เปิดอยู่</a>
 </div>
 
 <div class="page">
   <div class="card">
     <div class="filters">
       <div>
-        <label class="section-label">Category</label>
+        <label class="section-label">หมวดหมู่</label>
         <select class="field-input" id="cat" onchange="fillModels()">
           <option value="">ทั้งหมด</option>
         </select>
       </div>
       <div>
-        <label class="section-label">Asset Model</label>
+        <label class="section-label">รุ่นทรัพย์สิน</label>
         <select class="field-input" id="model">
           <option value="">ทั้งหมด</option>
         </select>
@@ -298,4 +298,3 @@ init();
 </script>
 </body>
 </html>
-

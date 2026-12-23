@@ -153,17 +153,16 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
 .print-header { display: none; }
 .qty-display { display: none; }
 </style>
-<link rel="stylesheet" href="../assets/ui-v2.css">
+<link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 </head>
 <body class="am-module am-event">
-<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../index.html">← หน้าหลัก</a><span>พัสดุงานพิธี · v2.0</span></nav>
+<nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>พัสดุงานพิธี · v2.1</span></nav>
 
 <!-- Header -->
-<div class="card" style="display:flex;align-items:center;gap:14px">
+<div class="am-event-title">
   <img src="logogolden.png" alt="โลโก้" style="width:60px;height:60px;object-fit:contain">
   <div>
-    <div style="font-size:20px;font-weight:700;color:var(--gold)">สมาคมปึงเถ่ากงม่าขอนแก่น</div>
-    <div class="sub">ระบบเตรียมใบเบิกงานพัสดุในพิธีและกิจกรรมต่างๆ</div>
+    <h1>พัสดุงานพิธีและกิจกรรม</h1><p>เลือกงานและขนาดงาน แล้วปรับจำนวนก่อนจัดทำใบเตรียมเบิก</p>
   </div>
 </div>
 
@@ -193,7 +192,7 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
 </div>
 
 <!-- แสดงรายการ (Tab) -->
-<div class="card">
+<div class="am-event-workspace"><div class="card">
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('worship')">🙏 ของไหว้</button>
     <button class="tab-btn" onclick="switchTab('equipment')">🪑 วัสดุอุปกรณ์</button>
@@ -205,7 +204,7 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
     <div id="items-worship" class="items">
       <div class="empty">กรุณาเลือกงานแล้วกด "โหลดรายการ"</div>
     </div>
-  
+
   <!-- เพิ่มเติมของไหว้ -->
   <div class="add-section" id="custom-worship-section" style="display:none">
     <div class="title">✏️ เพิ่มรายการของไหว้เอง</div>
@@ -220,7 +219,7 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
     <div id="items-equipment" class="items">
       <div class="empty">กรุณาเลือกงานแล้วกด "โหลดรายการ"</div>
     </div>
-  
+
   <!-- เพิ่มเติมวัสดุ -->
   <div class="add-section" id="custom-equip-section" style="display:none">
     <div class="title">✏️ เพิ่มรายการวัสดุอุปกรณ์เอง</div>
@@ -231,7 +230,7 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
 </div>
 
 <!-- สรุปและส่งออก -->
-<div class="card">
+<div class="card am-event-summary"><h2>สรุปและส่งออก</h2>
   <div class="actions">
     <button class="sec" onclick="clearAll()">ล้างรายการ</button>
     <button onclick="buildSummary()">สร้างสรุปรายการ</button>
@@ -242,7 +241,7 @@ button.sec{background:#EDE8DC;color:var(--sub);border:1.5px solid var(--border)}
   <div class="small" style="margin-bottom:6px;color:var(--sub);font-weight:700">สรุปรายการเบิก (ทั้งของไหว้ + วัสดุอุปกรณ์)</div>
   <textarea id="summaryBox" placeholder="กดสร้างสรุปรายการ ข้อมูลจะขึ้นที่นี่"></textarea>
   <div class="muted" style="margin-top:8px">⚠️ ยังไม่ใช่การเบิกจริง เป็นเพียงใบเตรียมเบิก</div>
-</div>
+</div></div>
 
 <script>
 // ===== CONFIG — เปลี่ยน SHEET_ID ให้ตรงกับ Google Sheet =====
@@ -678,4 +677,3 @@ function showCustomSections() {
 </script>
 </body>
 </html>
-
