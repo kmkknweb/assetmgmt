@@ -94,11 +94,11 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 </style>
 <link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 </head>
-<body class="am-module am-admin">
+<body class="am-module am-admin"><div id="adminStartup" style="position:fixed;inset:0;z-index:99990;background:#fff;display:grid;place-items:center"><div style="text-align:center"><div class="spinner"></div><p>กำลังเปิดหน้าลงทะเบียน…</p></div></div>
 <nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>จัดการทะเบียน · v2.1</span></nav>
 
 <!-- SETUP -->
-<div id="sc-setup" class="screen active">
+<div id="sc-setup" class="screen">
   <div style="display:flex;align-items:center;justify-content:center;flex:1;padding:24px">
     <div class="setup-card">
       <img src="LoGoGolden.png" style="width:60px;height:60px;object-fit:contain;mix-blend-mode:multiply;margin-bottom:8px;display:block;margin-left:auto;margin-right:auto"><h1>สมาคมปึงเถ่ากงม่าขอนแก่น</h1>
@@ -501,12 +501,13 @@ function openModal(type,item){
   document.getElementById('modal-box').innerHTML='<div class="loading"><div class="spinner"></div> กำลังโหลด...</div>';
   document.getElementById('modal-ov').classList.add('show');
 
-  var pending=3, failed=false;
+  var pending=4, failed=false;
   function done(){ pending--; if(pending===0&&!failed) build(); }
   function fail(){ failed=true; document.getElementById('modal-box').innerHTML='<h3>โหลดข้อมูลไม่สำเร็จ</h3><p>กรุณาปิดแล้วเปิดใหม่อีกครั้ง</p><button class="btn-cancel" onclick="closeModal()">ปิด</button>'; }
   apiCall('GET','categories?limit=200',null,function(d){DB.categories=d.rows||[];done();},fail);
   apiCall('GET','locations?limit=500',null,function(d){DB.locations=d.rows||[];done();},fail);
   apiCall('GET','models?limit=200',null,function(d){DB.models=d.rows||[];done();},fail);
+  apiCall('GET','statuslabels?limit=200',null,function(d){DB.statuslabels=d.rows||[];done();},fail);
 
   function build(){
     var titles={asset:'Asset',consumable:'Consumable',accessory:'Accessory',
@@ -797,7 +798,7 @@ function gv(id){var el=document.getElementById('mf-'+id);return el?el.value.trim
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function escAttr(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function setLoading(id){var el=document.getElementById(id);if(el) el.innerHTML='<div class="loading"><div class="spinner"></div> กำลังโหลด...</div>';}
-function closeModal(){document.getElementById('modal-ov').classList.remove('show');}
+function closeModal(){document.getElementById('modal-ov').classList.remove('show');if(visualDraft){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v24.html';}}
 function closeConf(){document.getElementById('conf-ov').classList.remove('show');}
 function toast(msg,type){
   var t=document.getElementById('toast');
@@ -807,16 +808,10 @@ function toast(msg,type){
 
 /* ── INIT ── */
 window.onload=function(){
-  var saved=localStorage.getItem('adm_cfg');
-  if(saved){
-    try{
-      CFG=JSON.parse(saved);
-      if(!CFG.url) CFG.url='proxy'; if(!CFG.token) CFG.token='proxy';
-      initApp();
-    } catch(e){ localStorage.removeItem('adm_cfg'); }
-  } else {
-    document.getElementById('in-url').value='proxy'; document.getElementById('in-token').value='proxy';
-  }
+  CFG={url:'proxy',token:'proxy'};
+  try{var saved=JSON.parse(localStorage.getItem('adm_cfg')||'null');if(saved&&typeof saved==='object')CFG={url:saved.url||'proxy',token:saved.token||'proxy'};}catch(e){}
+  try{initApp();}catch(e){go('home');toast('เปิดระบบไม่สำเร็จ: '+e.message,'error');}
+  finally{document.getElementById('adminStartup')?.remove();}
 };
 </script>
 </body>
