@@ -940,6 +940,7 @@ function doCheckinWithLocation(id, oldLocId, selectId){
         await apiPatch('hardware/'+id,{location_id:finalLocId,rtd_location_id:finalLocId});
       }
       showToast('✓ Check-in สำเร็จ','success');
+      if(new URLSearchParams(location.search).get('visual')==='1'){if(chosenLocId){try{let m=locText.toUpperCase().match(/S\s*([12])\s*[-–—_\/ ]*([A-E])\s*(\d+)\s*[-–—_\/ ]+([0-4])([1-4])/);if(m)sessionStorage.setItem('visualView',JSON.stringify({r:'S'+m[1],k:m[2]+m[3],c:Number(m[4])||1,n:Number(m[5])}));else if(/^S[12]$/i.test(locText.trim()))sessionStorage.setItem('visualView',JSON.stringify({r:locText.trim().toUpperCase(),k:'GENERAL'}));}catch(e){}}setTimeout(()=>location.replace('visual-storage-v24.html'),1000);}
       document.getElementById('checkin-search').value='';
       document.getElementById('checkin-result').classList.remove('show');
       document.getElementById('checkin-result').innerHTML='';
