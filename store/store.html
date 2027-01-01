@@ -829,6 +829,7 @@ async function bulkCheckoutAll(){
         showToast(successKeys.length?'เบิกบางรายการสำเร็จ':'เบิกไม่สำเร็จ',successKeys.length?'success':'error');
       }else{
         showToast('✓ เบิกทั้งหมดสำเร็จ','success');
+        if(new URLSearchParams(location.search).get('visual')==='1'){sessionStorage.removeItem('visualDraftV23');setTimeout(()=>location.replace('visual-storage-v24.html'),1000);}
       }
     }catch(e){
       showToast('เกิดข้อผิดพลาด: '+e.message,'error');
@@ -1289,6 +1290,7 @@ async function importVisualTransfer(){
  }catch(e){errors.push((row.name||row.id)+': '+e.message);}
  }
  renderBulkList();sessionStorage.removeItem('visualTransferV22');
+ if(p.mode==='checkout'&&bulkCheckoutList.length){const target=document.getElementById('bulk-list');if(target){const notice=document.createElement('div');notice.textContent='รายการจาก Visual Storage — กรุณาเลือกผู้เบิกและระบุวัตถุประสงค์';notice.style.cssText='padding:12px;background:#fff3cd;color:#664d03;border-radius:8px;margin:8px 0';target.before(notice);setTimeout(()=>notice.scrollIntoView({behavior:'smooth',block:'start'}),250);}}else if(p.mode==='checkin'){setTimeout(()=>document.getElementById('checkin-result')?.scrollIntoView({behavior:'smooth',block:'start'}),250);}
  if(errors.length)alert('บางรายการไม่สามารถนำเข้าได้:\n'+errors.join('\n'));else showToast('นำเข้ารายการจาก Visual Storage แล้ว','success');
  }catch(e){showToast('นำเข้ารายการไม่สำเร็จ: '+e.message,'error');}
 }
