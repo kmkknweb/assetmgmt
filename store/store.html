@@ -1296,7 +1296,7 @@ async function importVisualTransfer(){
  }catch(e){showToast('นำเข้ารายการไม่สำเร็จ: '+e.message,'error');}
 }
 
-function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v24.html?v=24.18';}
+function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v24.html?v=24.19';}
 function installVisualBack(){if(!['visual23','visual24'].includes(new URLSearchParams(location.search).get('from')))return;const mode=new URLSearchParams(location.search).get('mode');const screen=document.getElementById('screen-'+mode);if(!screen)return;document.body.classList.add('visual-compact');const title=screen.querySelector('.am-page-title h1');const desc=screen.querySelector('.am-page-title p');if(title)title.textContent=mode==='checkout'?'ยืนยันการเบิกพัสดุ':'ยืนยันการรับคืนพัสดุ';if(desc)desc.textContent=mode==='checkout'?'ตรวจสอบรายการ ผู้เบิก และวัตถุประสงค์':'ตรวจสอบพัสดุและตำแหน่งจัดเก็บ';const b=document.createElement('button');b.type='button';b.textContent=mode==='checkout'?'← กลับผังคลัง / เลือกเพิ่ม':'← กลับผังคลัง';b.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;background:#8e2525;color:white;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer';b.onclick=visualBack;screen.prepend(b);}
 window.onload=()=>{
   renderBulkList();
@@ -1306,7 +1306,7 @@ window.onload=()=>{
     const parsed=saved?JSON.parse(saved):null;
     if(parsed&&typeof parsed==='object') CONFIG={url:parsed.url||'proxy',token:parsed.token||'proxy'};
   } catch(e) { /* invalid or unavailable stored preferences; use the existing proxy */ }
-  if(openRequestedMode()){checkConnection();installVisualBack();Promise.resolve(importVisualTransfer()).finally(()=>document.getElementById('startupCover')?.remove());}else{document.getElementById('startupCover')?.remove();}
+  if(openRequestedMode()){checkConnection();installVisualBack();Promise.resolve(importVisualTransfer()).then(async()=>{const p=new URLSearchParams(location.search);const id=Number(p.get('manualAsset'));if(p.get('mode')==='checkin'&&Number.isInteger(id)&&id>0){try{const item=await apiGet('hardware/'+id);if(!item.assigned_to)throw Error('รายการนี้ไม่ได้อยู่ระหว่างเบิก');renderItemCard('checkin',item,'asset');document.getElementById('checkin-result')?.scrollIntoView({block:'start'});}catch(e){showToast('เปิดรายการรับคืนไม่สำเร็จ: '+e.message,'error');}}}).finally(()=>document.getElementById('startupCover')?.remove());}else{document.getElementById('startupCover')?.remove();}
 };
 </script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
