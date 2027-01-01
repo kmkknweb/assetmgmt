@@ -161,10 +161,10 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 <link rel="stylesheet" href="../assets/ui-v2.css?v=2.1">
 <script src="../assets/availability.js"></script>
 </head>
-<body class="am-module am-store">
+<body class="am-module am-store"><div id="startupCover" style="position:fixed;inset:0;z-index:99990;background:#fff;display:grid;place-items:center"><div style="text-align:center;color:#831d25"><div style="font-size:42px;animation:startupPulse 1s infinite alternate">▦</div><strong>กำลังเตรียมข้อมูลทรัพย์สิน…</strong><div style="width:150px;height:4px;background:#eee;margin:14px auto;overflow:hidden;border-radius:8px"><div style="width:45%;height:100%;background:#b98732;animation:startupSlide 1s infinite"></div></div></div></div><style>@keyframes startupPulse{from{opacity:.35;transform:scale(.85)}to{opacity:1;transform:scale(1)}}@keyframes startupSlide{from{transform:translateX(-110%)}to{transform:translateX(330%)}}</style>
 <nav class="am-nav no-print" aria-label="เมนูระบบ"><a href="../">← กลับหน้าหลัก</a><span>คลังทรัพย์สิน · v2.1</span></nav>
 
-<div id="screen-setup" class="screen active">
+<div id="screen-setup" class="screen">
   <div class="setup-card">
     <div class="setup-logo">
       <img src="LoGoGolden.png" style="width:72px;height:72px;object-fit:contain;mix-blend-mode:multiply" alt="โลโก้"/>
@@ -1306,7 +1306,7 @@ window.onload=()=>{
     const parsed=saved?JSON.parse(saved):null;
     if(parsed&&typeof parsed==='object') CONFIG={url:parsed.url||'proxy',token:parsed.token||'proxy'};
   } catch(e) { /* invalid or unavailable stored preferences; use the existing proxy */ }
-  if(openRequestedMode()){checkConnection();installVisualBack();importVisualTransfer();}
+  if(openRequestedMode()){checkConnection();installVisualBack();Promise.resolve(importVisualTransfer()).finally(()=>document.getElementById('startupCover')?.remove());}else{document.getElementById('startupCover')?.remove();}
 };
 </script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
