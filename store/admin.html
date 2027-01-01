@@ -512,7 +512,7 @@ function openModal(type,item){
   function build(){
     var titles={asset:'Asset',consumable:'Consumable',accessory:'อุปกรณ์ทั่วไป',
       location:'Location',category:'Category',model:'Model',user:'User'};
-    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.14</small></h3>';
+    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.15</small></h3>';
 
     if(type==='asset'){
       if(DB.models.length===0){
@@ -822,8 +822,8 @@ function loadAllCategories(cb,fail){apiCall('GET','categories?limit=200',null,d=
 let categoryReturn=null;
 function inlineCategory(type){let fields={};document.querySelectorAll('#modal-box [id^="mf-"]').forEach(el=>{if(el.tagName!=='DATALIST')fields[el.id]=el.value});categoryReturn={type,fields};document.getElementById('modal-ov').classList.remove('show');go('category');openModal('category',null);}
 function restoreCategoryRegistration(){let r=categoryReturn;if(!r)return;categoryReturn=null;window.restoreVisualFields=r.fields;openModal(r.type,null);}
-function categoryKind(c){let v=c.category_type??c.type??'';if(typeof v==='object')v=v.name??v.value??v.label??'';return String(v).trim().toLowerCase().replace(/ies$/,'y').replace(/s$/,'');}
-function loadAllCategories(cb,fail){apiCall('GET','categories?limit=200',null,d=>{let rows=d.rows||[];if(!Array.isArray(rows))return fail(new Error('Invalid categories'));cb(rows);},fail)}
+
+
 </script>
 </body>
 </html>
