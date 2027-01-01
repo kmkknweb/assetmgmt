@@ -512,7 +512,7 @@ function openModal(type,item){
   function build(){
     var titles={asset:'Asset',consumable:'Consumable',accessory:'อุปกรณ์ทั่วไป',
       location:'Location',category:'Category',model:'Model',user:'User'};
-    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.13</small></h3>';
+    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.14</small></h3>';
 
     if(type==='asset'){
       if(DB.models.length===0){
@@ -546,7 +546,7 @@ function openModal(type,item){
         var ct=categoryKind(c);
         return ct==='consumable';
       });
-      if(cCats.length===0){
+      if(cCats.length===0){h+='<p>ข้อมูลหมวดหมู่ที่ได้รับ: '+DB.categories.length+' รายการ | ประเภท: '+esc([...new Set(DB.categories.map(c=>String(c.category_type)))].join(', '))+'</p>';
         h+=warnBox('ยังไม่มีหมวดหมู่วัสดุสิ้นเปลือง',
           'กดเพิ่มหมวดหมู่ด้านล่างได้ทันที ไม่ต้องออกจากหน้านี้',
           "inlineCategory('consumable')","＋ เพิ่มหมวดหมู่");
@@ -568,7 +568,7 @@ function openModal(type,item){
         var ct=categoryKind(c);
         return ct==='accessory';
       });
-      if(aCats.length===0){
+      if(aCats.length===0){h+='<p>ข้อมูลหมวดหมู่ที่ได้รับ: '+DB.categories.length+' รายการ | ประเภท: '+esc([...new Set(DB.categories.map(c=>String(c.category_type)))].join(', '))+'</p>';
         h+=warnBox('ยังไม่มีหมวดหมู่อุปกรณ์ทั่วไป',
           'กดเพิ่มหมวดหมู่ด้านล่างได้ทันที ไม่ต้องออกจากหน้านี้',
           "inlineCategory('accessory')","＋ เพิ่มหมวดหมู่");
@@ -818,12 +818,12 @@ window.onload=function(){
   finally{document.getElementById('adminStartup')?.remove();}
 };
 function categoryKind(c){let v=c.category_type??c.type??c.category_type_name??c.type_name??'';if(typeof v==='object')v=v.name??v.value??v.label??'';let s=String(v).trim().toLowerCase();if(s.includes('วัสดุสิ้นเปลือง')||s.includes('การใช้งาน'))return 'consumable';if(s.includes('อุปกรณ์'))return 'accessory';if(s.includes('ทรัพย์สิน'))return 'asset';if(/accessor/.test(s))return 'accessory';if(/consumable/.test(s))return 'consumable';if(/asset/.test(s))return 'asset';return s.replace(/ies$/,'y').replace(/s$/,'');}
-function loadAllCategories(cb,fail){let rows=[];function page(offset){apiCall('GET','categories?limit=200&offset='+offset,null,d=>{let a=d.rows||[];let fresh=a.filter(x=>!rows.some(y=>y.id===x.id));rows.push(...fresh);if(fresh.length&&((d.total!=null&&rows.length<Number(d.total))||(d.total==null&&a.length===200)))page(offset+a.length);else cb(rows)},fail)}page(0)}
+function loadAllCategories(cb,fail){apiCall('GET','categories?limit=200',null,d=>{let rows=d.rows||[];if(!Array.isArray(rows))return fail(new Error('Invalid categories'));cb(rows);},fail)}
 let categoryReturn=null;
 function inlineCategory(type){let fields={};document.querySelectorAll('#modal-box [id^="mf-"]').forEach(el=>{if(el.tagName!=='DATALIST')fields[el.id]=el.value});categoryReturn={type,fields};document.getElementById('modal-ov').classList.remove('show');go('category');openModal('category',null);}
 function restoreCategoryRegistration(){let r=categoryReturn;if(!r)return;categoryReturn=null;window.restoreVisualFields=r.fields;openModal(r.type,null);}
 function categoryKind(c){let v=c.category_type??c.type??'';if(typeof v==='object')v=v.name??v.value??v.label??'';return String(v).trim().toLowerCase().replace(/ies$/,'y').replace(/s$/,'');}
-function loadAllCategories(cb,fail){let rows=[];function page(offset){apiCall('GET','categories?limit=200&offset='+offset,null,d=>{let a=d.rows||[];let fresh=a.filter(x=>!rows.some(y=>y.id===x.id));rows.push(...fresh);if(fresh.length&&((d.total!=null&&rows.length<Number(d.total))||(d.total==null&&a.length===200)))page(offset+a.length);else cb(rows)},fail)}page(0)}
+function loadAllCategories(cb,fail){apiCall('GET','categories?limit=200',null,d=>{let rows=d.rows||[];if(!Array.isArray(rows))return fail(new Error('Invalid categories'));cb(rows);},fail)}
 </script>
 </body>
 </html>
