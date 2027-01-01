@@ -430,7 +430,7 @@ function renderItem(type,a){
   } else if(type==='category'){
     name=a.name||'-';
     var ctRaw=a.category_type||'-';
-    var ctMap={asset:'Asset',accessory:'Accessory',consumable:'Consumable',component:'Component',license:'License'};
+    var ctMap={asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง',component:'Component',license:'License'};
     var ctDisplay=ctMap[ctRaw]||ctMap[ctRaw.toLowerCase()]||ctRaw;
     sub='ประเภท: '+ctDisplay+' ('+ctRaw+')';
   } else if(type==='model'){
@@ -549,10 +549,10 @@ function openModal(type,item){
       if(cCats.length===0){
         h+=warnBox('⚠ ยังไม่มี Category ประเภท Consumable!',
           'กรุณาสร้าง Category → เลือกประเภท <strong>Consumable</strong> ใน Category &amp; Model ก่อน',
-          "closeModal();go('category')","→ ไปสร้าง Category");
+          "inlineCategory('consumable')","＋ เพิ่มหมวดหมู่");
       }
       h+=fg('name','ชื่อ <span class="req">*</span>',item?item.name:'');
-      h+=fgSel('category_id','Category (consumable) <span class="req">*</span>',
+      h+=fgSel('category_id','หมวดหมู่วัสดุสิ้นเปลือง <span class="req">*</span>',
         cCats.map(function(c){return [c.id,c.name];}),
         item&&item.category?String(item.category.id):'');
       h+=fgLocationSearch('location_id','Location / ตำแหน่งเก็บหลัก',
@@ -571,10 +571,10 @@ function openModal(type,item){
       if(aCats.length===0){
         h+=warnBox('⚠ ยังไม่มี Category ประเภท Accessory!',
           'กรุณาสร้าง Category → เลือกประเภท <strong>Accessory</strong> ใน Category &amp; Model ก่อน',
-          "closeModal();go('category')","→ ไปสร้าง Category");
+          "inlineCategory('accessory')","＋ เพิ่มหมวดหมู่");
       }
       h+=fg('name','ชื่อ <span class="req">*</span>',item?item.name:'');
-      h+=fgSel('category_id','Category (accessory) <span class="req">*</span>',
+      h+=fgSel('category_id','หมวดหมู่อุปกรณ์ทั่วไป <span class="req">*</span>',
         aCats.map(function(c){return [c.id,c.name];}),
         item&&item.category?String(item.category.id):'');
       h+=fgLocationSearch('location_id','Location / ตำแหน่งเก็บหลัก',
@@ -621,6 +621,7 @@ function openModal(type,item){
     h+='<div class="modal-btns"><button class="btn-cancel" onclick="closeModal()">ยกเลิก</button><button class="btn-save" id="modal-save-btn">💾 บันทึก</button></div>';
     if(visualDraft&&!isEdit&&type===visualDraft.type&&type==='asset')h+=fg('visual_tags','รหัสเพิ่มเติม (หนึ่งรหัสต่อบรรทัด)','','textarea');
 document.getElementById('modal-box').innerHTML=h;
+if(['accessory','consumable'].includes(type)){let el=document.getElementById('mf-category_id');if(el){let b=document.createElement('button');b.type='button';b.className='btn-sm';b.textContent='＋ เพิ่มหมวดหมู่ใหม่';b.onclick=()=>inlineCategory(type);el.after(b);}}
 if(visualDraft&&!isEdit&&type===visualDraft.type){var le=document.getElementById('mf-location_id'),ls=document.getElementById('mf-location_id-search');if(le){if(le.tagName==='SELECT'&&!Array.from(le.options).some(o=>o.value===String(visualDraft.loc)))le.add(new Option(visualDraft.name,String(visualDraft.loc)));le.value=String(visualDraft.loc);le.disabled=true;}if(ls){ls.value=visualDraft.name;ls.disabled=true;}}
     document.getElementById('modal-save-btn').onclick=function(){doSave(type,item);};
   }
@@ -813,6 +814,7 @@ window.onload=function(){
   try{initApp();}catch(e){go('home');toast('เปิดระบบไม่สำเร็จ: '+e.message,'error');}
   finally{document.getElementById('adminStartup')?.remove();}
 };
+function inlineCategory(type){let name=prompt('ชื่อหมวดหมู่ใหม่ '+(type==='accessory'?'อุปกรณ์ทั่วไป':'วัสดุสิ้นเปลือง'));if(!name||!name.trim())return;name=name.trim();let sel=document.getElementById('mf-category_id');if(!sel)return;let btn=document.getElementById('modal-save-btn');if(btn)btn.disabled=true;apiCall('POST','categories',{name,category_type:type,use_default_eula:0,require_acceptance:0,checkin_email:0},function(){apiCall('GET','categories?limit=200',null,function(d){DB.categories=d.rows||[];let match=DB.categories.find(c=>c.name===name&&String(c.category_type).toLowerCase().replace(/s$/,'')===type);if(match){if(!Array.from(sel.options).some(o=>o.value===String(match.id)))sel.add(new Option(match.name,match.id));sel.value=String(match.id);document.querySelector('#modal-box .warn-box')?.remove();toast('เพิ่มหมวดหมู่แล้ว');}else toast('สร้างแล้ว แต่ไม่พบหมวดหมู่ กรุณาตรวจสอบ','error');if(btn)btn.disabled=false;},()=>{if(btn)btn.disabled=false;});},()=>{if(btn)btn.disabled=false;});}
 </script>
 </body>
 </html>
