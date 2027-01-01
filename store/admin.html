@@ -512,7 +512,7 @@ function openModal(type,item){
   function build(){
     var titles={asset:'Asset',consumable:'Consumable',accessory:'อุปกรณ์ทั่วไป',
       location:'Location',category:'Category',model:'Model',user:'User'};
-    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.11</small></h3>';
+    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.13</small></h3>';
 
     if(type==='asset'){
       if(DB.models.length===0){
@@ -596,10 +596,10 @@ function openModal(type,item){
       h+=fg('name','ชื่อ Category <span class="req">*</span>',item?item.name:'');
       h+=fgSel('category_type','ประเภท <span class="req">*</span>',
         [['asset','Asset'],['accessory','Accessory'],['consumable','Consumable'],['component','Component'],['license','License']],
-        item?item.category_type:'asset');
+        item?categoryKind(item):'asset');
 
     } else if(type==='model'){
-      if(DB.categories.filter(function(c){return c.category_type==='asset';}).length===0){
+      if(DB.categories.filter(function(c){return categoryKind(c)==='asset';}).length===0){
         h+=warnBox('⚠ ยังไม่มี Category ประเภท Asset!',
           'Model ต้องผูกกับ Category ประเภท Asset — สร้าง Category ก่อน',
           "closeModal();openModal('category',null)","→ สร้าง Category ตอนนี้");
@@ -817,7 +817,7 @@ window.onload=function(){
   try{initApp();}catch(e){go('home');toast('เปิดระบบไม่สำเร็จ: '+e.message,'error');}
   finally{document.getElementById('adminStartup')?.remove();}
 };
-function categoryKind(c){let v=c.category_type??c.type??c.category_type_name??c.type_name??'';if(typeof v==='object')v=v.name??v.value??v.label??'';let s=String(v).trim().toLowerCase();if(/accessor/.test(s))return 'accessory';if(/consumable/.test(s))return 'consumable';if(/asset/.test(s))return 'asset';return s.replace(/ies$/,'y').replace(/s$/,'');}
+function categoryKind(c){let v=c.category_type??c.type??c.category_type_name??c.type_name??'';if(typeof v==='object')v=v.name??v.value??v.label??'';let s=String(v).trim().toLowerCase();if(s.includes('วัสดุสิ้นเปลือง')||s.includes('การใช้งาน'))return 'consumable';if(s.includes('อุปกรณ์'))return 'accessory';if(s.includes('ทรัพย์สิน'))return 'asset';if(/accessor/.test(s))return 'accessory';if(/consumable/.test(s))return 'consumable';if(/asset/.test(s))return 'asset';return s.replace(/ies$/,'y').replace(/s$/,'');}
 function loadAllCategories(cb,fail){let rows=[];function page(offset){apiCall('GET','categories?limit=200&offset='+offset,null,d=>{let a=d.rows||[];let fresh=a.filter(x=>!rows.some(y=>y.id===x.id));rows.push(...fresh);if(fresh.length&&((d.total!=null&&rows.length<Number(d.total))||(d.total==null&&a.length===200)))page(offset+a.length);else cb(rows)},fail)}page(0)}
 let categoryReturn=null;
 function inlineCategory(type){let fields={};document.querySelectorAll('#modal-box [id^="mf-"]').forEach(el=>{if(el.tagName!=='DATALIST')fields[el.id]=el.value});categoryReturn={type,fields};document.getElementById('modal-ov').classList.remove('show');go('category');openModal('category',null);}
