@@ -512,7 +512,7 @@ function openModal(type,item){
   function build(){
     var titles={asset:'Asset',consumable:'Consumable',accessory:'อุปกรณ์ทั่วไป',
       location:'Location',category:'Category',model:'Model',user:'User'};
-    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.10</small></h3>';
+    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.11</small></h3>';
 
     if(type==='asset'){
       if(DB.models.length===0){
@@ -711,7 +711,7 @@ var method=isEdit?'PATCH':'POST';
   var path=isEdit?ep+'/'+item.id:ep;
 
   apiCall(method,path,body,function(result){
-    if(type==='category'&&categoryReturn){let p=result?.payload??result?.data??result;if(Number(p?.id)>0)window.createdCategory={id:p.id,name:p.name||body.name};restoreCategoryRegistration();return;}
+    if(type==='category'&&categoryReturn){let p=result?.payload??result?.data??result;let id=Number(p?.id??p?.category?.id??p?.data?.id);if(id>0){window.createdCategory={id,name:p.name||body.name};restoreCategoryRegistration();return;}let tries=0;function recover(){loadAllCategories(rows=>{let c=rows.find(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase()&&categoryKind(x)===body.category_type);if(!c){let same=rows.filter(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase());if(same.length===1&&!categoryKind(same[0]))c=same[0];}if(c){window.createdCategory=c;restoreCategoryRegistration();}else if(++tries<5)setTimeout(recover,900);else{alert('สร้างหมวดหมู่สำเร็จ แต่ยังอ่านรหัสจากฐานข้อมูลไม่ได้ กรุณาเลือกจากรายการหมวดหมู่เดิม ไม่ต้องสร้างซ้ำ');restoreCategoryRegistration();}},()=>{restoreCategoryRegistration()})}recover();return;}
     if(visualDraft&&!isEdit&&type===visualDraft.type){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v24.html';return;}
     toast(isEdit?'✓ แก้ไขสำเร็จ':'✓ เพิ่มสำเร็จ','success');
     closeModal();
@@ -817,7 +817,7 @@ window.onload=function(){
   try{initApp();}catch(e){go('home');toast('เปิดระบบไม่สำเร็จ: '+e.message,'error');}
   finally{document.getElementById('adminStartup')?.remove();}
 };
-function categoryKind(c){let v=c.category_type??c.type??'';if(typeof v==='object')v=v.name??v.value??v.label??'';return String(v).trim().toLowerCase().replace(/ies$/,'y').replace(/s$/,'');}
+function categoryKind(c){let v=c.category_type??c.type??c.category_type_name??c.type_name??'';if(typeof v==='object')v=v.name??v.value??v.label??'';let s=String(v).trim().toLowerCase();if(/accessor/.test(s))return 'accessory';if(/consumable/.test(s))return 'consumable';if(/asset/.test(s))return 'asset';return s.replace(/ies$/,'y').replace(/s$/,'');}
 function loadAllCategories(cb,fail){let rows=[];function page(offset){apiCall('GET','categories?limit=200&offset='+offset,null,d=>{let a=d.rows||[];let fresh=a.filter(x=>!rows.some(y=>y.id===x.id));rows.push(...fresh);if(fresh.length&&((d.total!=null&&rows.length<Number(d.total))||(d.total==null&&a.length===200)))page(offset+a.length);else cb(rows)},fail)}page(0)}
 let categoryReturn=null;
 function inlineCategory(type){let fields={};document.querySelectorAll('#modal-box [id^="mf-"]').forEach(el=>{if(el.tagName!=='DATALIST')fields[el.id]=el.value});categoryReturn={type,fields};document.getElementById('modal-ov').classList.remove('show');go('category');openModal('category',null);}
