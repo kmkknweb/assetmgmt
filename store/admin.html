@@ -504,15 +504,15 @@ function openModal(type,item){
   var pending=4, failed=false;
   function done(){ pending--; if(pending===0&&!failed) build(); }
   function fail(){ failed=true; document.getElementById('modal-box').innerHTML='<h3>โหลดข้อมูลไม่สำเร็จ</h3><p>กรุณาปิดแล้วเปิดใหม่อีกครั้ง</p><button class="btn-cancel" onclick="closeModal()">ปิด</button>'; }
-  apiCall('GET','categories?limit=200',null,function(d){DB.categories=d.rows||[];done();},fail);
+  loadAllCategories(function(rows){DB.categories=rows;done();},fail);
   apiCall('GET','locations?limit=500',null,function(d){DB.locations=d.rows||[];done();},fail);
   apiCall('GET','models?limit=200',null,function(d){DB.models=d.rows||[];done();},fail);
   apiCall('GET','statuslabels?limit=200',null,function(d){DB.statuslabels=d.rows||[];done();},fail);
 
   function build(){
-    var titles={asset:'Asset',consumable:'Consumable',accessory:'Accessory',
+    var titles={asset:'Asset',consumable:'Consumable',accessory:'อุปกรณ์ทั่วไป',
       location:'Location',category:'Category',model:'Model',user:'User'};
-    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+titles[type]+'</h3>';
+    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.7</small></h3>';
 
     if(type==='asset'){
       if(DB.models.length===0){
@@ -543,7 +543,7 @@ function openModal(type,item){
 
     } else if(type==='consumable'){
       var cCats=DB.categories.filter(function(c){
-        var ct=(c.category_type||'').toLowerCase().replace(/s$/,'');
+        var ct=categoryKind(c);
         return ct==='consumable';
       });
       if(cCats.length===0){
@@ -565,7 +565,7 @@ function openModal(type,item){
 
     } else if(type==='accessory'){
       var aCats=DB.categories.filter(function(c){
-        var ct=(c.category_type||'').toLowerCase().replace(/s$/,'');
+        var ct=categoryKind(c);
         return ct==='accessory';
       });
       if(aCats.length===0){
@@ -814,7 +814,9 @@ window.onload=function(){
   try{initApp();}catch(e){go('home');toast('เปิดระบบไม่สำเร็จ: '+e.message,'error');}
   finally{document.getElementById('adminStartup')?.remove();}
 };
-function inlineCategory(type){let field=document.getElementById('inline-cat-name');if(!field){let sel=document.getElementById('mf-category_id');if(!sel)return;let wrap=document.createElement('div');wrap.className='fg';wrap.innerHTML='<label>ชื่อหมวดหมู่ใหม่</label><input id="inline-cat-name" placeholder="เช่น อุปกรณ์พิธีการ"><button type="button" class="btn-sm">บันทึกหมวดหมู่</button>';wrap.querySelector('button').onclick=()=>inlineCategory(type);sel.parentElement.after(wrap);wrap.querySelector('input').focus();return;}let name=field.value.trim();if(!name){field.focus();return;}let sel=document.getElementById('mf-category_id');if(!sel)return;let btn=document.getElementById('modal-save-btn');if(btn)btn.disabled=true;apiCall('POST','categories',{name,category_type:type,use_default_eula:0,require_acceptance:0,checkin_email:0},function(){apiCall('GET','categories?limit=200',null,function(d){DB.categories=d.rows||[];let match=DB.categories.find(c=>c.name===name&&String(c.category_type).toLowerCase().replace(/s$/,'')===type);if(match){if(!Array.from(sel.options).some(o=>o.value===String(match.id)))sel.add(new Option(match.name,match.id));sel.value=String(match.id);document.querySelector('#modal-box .warn-box')?.remove();field.parentElement.remove();toast('เพิ่มหมวดหมู่แล้ว');}else toast('สร้างแล้ว แต่ไม่พบหมวดหมู่ กรุณาตรวจสอบ','error');if(btn)btn.disabled=false;},()=>{if(btn)btn.disabled=false;});},()=>{if(btn)btn.disabled=false;});}
+function categoryKind(c){let v=c.category_type??c.type??'';if(typeof v==='object')v=v.name??v.value??v.label??'';return String(v).trim().toLowerCase().replace(/ies$/,'y').replace(/s$/,'');}
+function loadAllCategories(cb,fail){let rows=[];function page(offset){apiCall('GET','categories?limit=200&offset='+offset,null,d=>{let a=d.rows||[];let fresh=a.filter(x=>!rows.some(y=>y.id===x.id));rows.push(...fresh);if(fresh.length&&((d.total!=null&&rows.length<Number(d.total))||(d.total==null&&a.length===200)))page(offset+a.length);else cb(rows)},fail)}page(0)}
+function inlineCategory(type){let sel=document.getElementById('mf-category_id');if(!sel)return;let field=document.getElementById('inline-cat-name');if(!field){let wrap=document.createElement('div');wrap.className='fg';wrap.innerHTML='<label>ชื่อหมวดหมู่ใหม่</label><input id="inline-cat-name" placeholder="เช่น อุปกรณ์พิธีการ"><button type="button" class="btn-sm">บันทึกหมวดหมู่</button>';wrap.querySelector('button').onclick=()=>inlineCategory(type);sel.parentElement.after(wrap);wrap.querySelector('input').focus();return;}let name=field.value.trim();if(!name)return;let btn=document.getElementById('modal-save-btn'),cb=field.parentElement.querySelector('button');if(cb.disabled)return;cb.disabled=true;if(btn)btn.disabled=true;function unlock(){cb.disabled=false;if(btn)btn.disabled=false}function select(c){if(!Array.from(sel.options).some(o=>o.value===String(c.id)))sel.add(new Option(c.name,c.id));sel.value=String(c.id);document.querySelector('#modal-box .warn-box')?.remove();field.parentElement.remove();unlock();toast('เลือกหมวดหมู่ '+c.name)}function find(rows){return rows.find(c=>String(c.name).trim().toLowerCase()===name.toLowerCase()&&categoryKind(c)===type)}loadAllCategories(rows=>{DB.categories=rows;let existing=find(rows);if(existing)return select(existing);apiCall('POST','categories',{name,category_type:type,use_default_eula:0,require_acceptance:0,checkin_email:0},()=>loadAllCategories(rows=>{DB.categories=rows;let c=find(rows);if(c)select(c);else{unlock();toast('บันทึกแล้วแต่ยังอ่านหมวดหมู่ไม่ได้','error')}},unlock),()=>loadAllCategories(rows=>{DB.categories=rows;let c=find(rows);if(c)select(c);else{unlock();toast('ชื่อหมวดหมู่ซ้ำหรือระบบไม่อนุญาต กรุณาตรวจสอบหมวดหมู่เดิม','error')}},unlock))},unlock)}
 </script>
 </body>
 </html>
