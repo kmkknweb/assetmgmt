@@ -111,7 +111,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 </div>
 
 <!-- HOME -->
-<div id="sc-home" class="screen">
+<div id="sc-home" class="screen"><button class="btn-edit" onclick="scanTests()">ล้างข้อมูลทดสอบ (Test / ทดสอบ)</button><div id="test-cleanup"></div>
   <div class="hdr">
     <div class="hdr-l"><div><div class="hdr-title">จัดการทะเบียนทรัพย์สิน</div><div class="hdr-sub" id="hdr-sub">กำลังเชื่อมต่อ...</div></div></div>
     <button class="btn-sm" onclick="goSetup()">⚙ ตั้งค่า</button>
@@ -448,6 +448,7 @@ function renderItem(type,a){
     +badge
     +'<div class="item-acts">'
     +'<button class="btn-edit" data-type="'+type+'" data-item="'+dataStr+'">แก้ไข</button>'
+    +(['asset','consumable','accessory'].includes(type)?'<button class="btn-edit" onclick="manageStock(\''+ep+'\','+a.id+')">ปรับยอด / ตัดจำหน่าย</button>':'')
     +'<button class="btn-del" data-ep="'+ep+'" data-id="'+a.id+'" data-name="'+esc(name)+'">ลบ</button>'
     +'</div></div>';
 }
@@ -512,7 +513,7 @@ function openModal(type,item){
   function build(){
     var titles={asset:'Asset',consumable:'Consumable',accessory:'อุปกรณ์ทั่วไป',
       location:'Location',category:'Category',model:'Model',user:'User'};
-    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.15</small></h3>';
+    var h='<h3>'+(isEdit?'✏️ แก้ไข':'➕ เพิ่ม')+' '+({asset:'ทรัพย์สิน',accessory:'อุปกรณ์ทั่วไป',consumable:'วัสดุสิ้นเปลือง'}[type]||titles[type])+' <small>V24.16</small></h3>';
 
     if(type==='asset'){
       if(DB.models.length===0){
@@ -824,6 +825,13 @@ function inlineCategory(type){let fields={};document.querySelectorAll('#modal-bo
 function restoreCategoryRegistration(){let r=categoryReturn;if(!r)return;categoryReturn=null;window.restoreVisualFields=r.fields;openModal(r.type,null);}
 
 
+ 
+const mgApi=(method,path,body=null)=>new Promise((ok,no)=>apiCall(method,path,body,ok,no));
+let testCandidates=[];
+async function mgAll(ep){let rows=[],offset=0;while(true){let d=await mgApi('GET',ep+'?limit=200&offset='+offset);if(!Array.isArray(d.rows))throw Error('อ่านรายการไม่ได้');let fresh=d.rows.filter(x=>!rows.some(y=>y.id===x.id));rows.push(...fresh);if(!fresh.length||rows.length>=Number(d.total??Infinity)||d.rows.length<200)return rows;offset+=d.rows.length;}}
+async function scanTests(){let el=document.getElementById('test-cleanup');el.textContent='กำลังตรวจสอบข้อมูล...';testCandidates=[];try{for(let ep of ['hardware','consumables','accessories','models','categories']){let rows=await mgAll(ep);testCandidates.push(...rows.filter(x=>/test|ทดสอบ/i.test(x.name||'')).map(x=>({ep,id:x.id,name:x.name})));}el.innerHTML='<h3>พบ '+testCandidates.length+' รายการ</h3>'+testCandidates.map((x,i)=>'<div><label><input type="checkbox" data-test-index="'+i+'"> '+esc(x.ep+' #'+x.id+' '+x.name)+'</label></div>').join('')+'<button class="btn-del" onclick="removeTests()">ลบรายการที่เลือก</button><p>หมวดหมู่และรุ่นที่มีข้อมูลอ้างอิงจะไม่ถูกลบ</p>';}catch(e){el.textContent='ตรวจสอบไม่สำเร็จ: '+e.message;}}
+async function removeTests(){let selected=[...document.querySelectorAll('[data-test-index]:checked')].map(e=>testCandidates[Number(e.dataset.testIndex)]);if(!selected.length||!confirm('ยืนยันลบข้อมูลทดสอบ '+selected.length+' รายการ?'))return;let el=document.getElementById('test-cleanup');el.textContent='กำลังตรวจสอบและลบ...';let log=[];for(let x of selected){try{let current=await mgApi('GET',x.ep+'/'+x.id);if(!/test|ทดสอบ/i.test(current.name||''))throw Error('ชื่อเปลี่ยนไป');if(x.ep==='hardware'&&current.assigned_to)throw Error('ยังถูกเบิก');if(['accessories','consumables'].includes(x.ep)&&Number(current.remaining_qty??current.remaining??-1)!==Number(current.qty))throw Error('มีประวัติเบิกหรือยอดไม่ชัดเจน');if(x.ep==='models'||x.ep==='categories'){for(let ep of ['hardware','accessories','consumables','models']){let rows=await mgAll(ep);if(rows.some(r=>Number(x.ep==='models'?r.model?.id:r.category?.id)===Number(x.id)))throw Error('มีรายการอ้างอิง');}}await mgApi('DELETE',x.ep+'/'+x.id);log.push(x.name+': API ตอบรับการลบ');}catch(e){log.push(x.name+': ไม่ลบ — '+e.message);}}el.innerHTML=log.map(x=>'<p>'+esc(x)+'</p>').join('')+'<button onclick="scanTests()">ตรวจสอบอีกครั้ง</button>';}
+async function manageStock(ep,id){try{let x=await mgApi('GET',ep+'/'+id);if(ep==='hardware'){if(x.assigned_to)throw Error('ต้องรับคืนก่อน');let statuses=(await mgApi('GET','statuslabels?limit=200')).rows||[];let opts=statuses.filter(s=>s.archived===true||s.archived===1||s.type==='archived');if(!opts.length)throw Error('ไม่พบสถานะ Archived กรุณาสร้างสถานะตัดจำหน่ายก่อน');let choice=prompt('เลือกเลขสถานะตัดจำหน่าย: '+opts.map(s=>s.id+' '+s.name).join(' / '));if(choice===null)return;let s=opts.find(s=>String(s.id)===choice);if(!s)throw Error('สถานะไม่ถูกต้อง');let reason=prompt('เหตุผลตัดจำหน่าย');if(!reason?.trim()||!confirm('ยืนยันตัดจำหน่าย '+x.name+'?'))return;await mgApi('PATCH',ep+'/'+id,{status_id:s.id,notes:(x.notes||'')+'\n'+new Date().toISOString()+' ตัดจำหน่าย: '+reason});}else{let total=Number(x.qty),remaining=Number(x.remaining_qty??x.remaining);if(!Number.isInteger(total)||!Number.isInteger(remaining)||remaining<0||remaining>total)throw Error('ไม่สามารถยืนยันยอดเดิม');let v=prompt('ยอดคงเหลือจริง (เดิม '+remaining+')',remaining);if(v===null)return;if(!/^\d+$/.test(v))throw Error('จำนวนไม่ถูกต้อง');let reason=prompt('เหตุผลปรับยอด / ตัดจำหน่าย');if(!reason?.trim()||!confirm('ยืนยันปรับยอด '+remaining+' → '+v+' โดยไม่เบิก?'))return;await mgApi('PATCH',ep+'/'+id,{qty:total-remaining+Number(v),notes:(x.notes||'')+'\n'+new Date().toISOString()+' ปรับยอด '+remaining+' → '+v+': '+reason});}toast('API ตอบรับการบันทึก กรุณาตรวจสอบยอด');go({hardware:'asset',accessories:'accessory',consumables:'consumable'}[ep]);}catch(e){alert(e.message);}}
 </script>
 </body>
 </html>
