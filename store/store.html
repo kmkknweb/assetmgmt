@@ -1293,8 +1293,8 @@ async function importVisualTransfer(){
  }catch(e){showToast('นำเข้ารายการไม่สำเร็จ: '+e.message,'error');}
 }
 
-function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v23.html';}
-function installVisualBack(){if(new URLSearchParams(location.search).get('from')!=='visual23')return;const mode=new URLSearchParams(location.search).get('mode');const screen=document.getElementById('screen-'+mode);if(!screen)return;const b=document.createElement('button');b.type='button';b.textContent=mode==='checkout'?'← กลับ Visual Storage / เลือกเพิ่ม':'← กลับ Visual Storage';b.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;background:#8e2525;color:white;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer';b.onclick=visualBack;screen.prepend(b);}
+function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v24.html';}
+function installVisualBack(){if(!['visual23','visual24'].includes(new URLSearchParams(location.search).get('from')))return;const mode=new URLSearchParams(location.search).get('mode');const screen=document.getElementById('screen-'+mode);if(!screen)return;const b=document.createElement('button');b.type='button';b.textContent=mode==='checkout'?'← กลับ Visual Storage / เลือกเพิ่ม':'← กลับ Visual Storage';b.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;background:#8e2525;color:white;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer';b.onclick=visualBack;screen.prepend(b);}
 window.onload=()=>{
   renderBulkList();
   CONFIG={url:'proxy',token:'proxy'};
