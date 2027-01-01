@@ -1282,7 +1282,7 @@ async function importVisualTransfer(){
  try{
  if(!['asset','consumable'].includes(row.type)||!Number.isInteger(Number(row.id))||Number(row.id)<1)throw Error('รหัสไม่ถูกต้อง');
  const item=await apiGet((row.type==='asset'?'hardware/':'consumables/')+Number(row.id));
- if(p.mode==='checkin'){if(row.type!=='asset'||!item.assigned_to)throw Error('รายการไม่อยู่ระหว่างเบิก');renderItemCard('checkin',item,'asset');break;}
+ if(p.mode==='checkin'){if(row.type!=='asset'||!item.assigned_to)throw Error('รายการไม่อยู่ระหว่างเบิก');renderItemCard('checkin',item,'asset');if(Object.prototype.hasOwnProperty.call(row,'visualLocationId')){const sid='ci-asset-loc-'+item.id;const sel=document.getElementById(sid);if(row.visualLocationId!=null){const loc=await apiGet('locations/'+Number(row.visualLocationId));if(!loc||Number(loc.id)!==Number(row.visualLocationId))throw Error('ไม่พบตำแหน่งใหม่');const option=new Option(loc.name,String(loc.id),true,true);sel.replaceChildren(option);sel.value=String(loc.id);}else{sel.value='';}const oldId=item.rtd_location?.id||item.default_location?.id||item.location?.id||null;const btn=document.querySelector('#checkin-result .btn-action.cin');if(btn){btn.onclick=()=>{if(row.visualLocationId!=null){sel.replaceChildren(new Option('ตำแหน่งที่เลือกจากแผนผัง',String(row.visualLocationId),true,true));}else sel.value='';doCheckinWithLocation(item.id,oldId,sid);};} }break;}
  const qty=Number(row.qty);
  if(row.type==='asset'&&(item.assigned_to||!AssetAvailability.canCheckout(item)))throw Error('ไม่พร้อมเบิก');
  if(row.type==='consumable'&&(!Number.isInteger(qty)||qty<1||qty>Number(item.remaining||0)))throw Error('จำนวนเกินคงเหลือ');
