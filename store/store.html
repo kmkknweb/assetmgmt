@@ -1293,6 +1293,8 @@ async function importVisualTransfer(){
  }catch(e){showToast('นำเข้ารายการไม่สำเร็จ: '+e.message,'error');}
 }
 
+function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v23.html';}
+function installVisualBack(){if(new URLSearchParams(location.search).get('from')!=='visual23')return;const mode=new URLSearchParams(location.search).get('mode');const screen=document.getElementById('screen-'+mode);if(!screen)return;const b=document.createElement('button');b.type='button';b.textContent=mode==='checkout'?'← กลับ Visual Storage / เลือกเพิ่ม':'← กลับ Visual Storage';b.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;background:#8e2525;color:white;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer';b.onclick=visualBack;screen.prepend(b);}
 window.onload=()=>{
   renderBulkList();
   CONFIG={url:'proxy',token:'proxy'};
@@ -1301,7 +1303,7 @@ window.onload=()=>{
     const parsed=saved?JSON.parse(saved):null;
     if(parsed&&typeof parsed==='object') CONFIG={url:parsed.url||'proxy',token:parsed.token||'proxy'};
   } catch(e) { /* invalid or unavailable stored preferences; use the existing proxy */ }
-  if(openRequestedMode()){checkConnection();importVisualTransfer();}
+  if(openRequestedMode()){checkConnection();installVisualBack();importVisualTransfer();}
 };
 </script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
