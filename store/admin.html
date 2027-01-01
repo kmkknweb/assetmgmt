@@ -260,8 +260,10 @@ function goSetup(){
   go('setup');
 }
 
+let visualDraft=null;try{if(new URLSearchParams(location.search).get('visual')==='1')visualDraft=JSON.parse(sessionStorage.getItem('visualAdminDraft')||'null')}catch(e){};
 function initApp(){
   go('home');
+  if(visualDraft&&['asset','accessory','consumable'].includes(visualDraft.type))openModal(visualDraft.type,null);
   checkConn();
   apiCall('GET','categories?limit=200',null,function(d){DB.categories=d.rows||[];});
   apiCall('GET','locations?limit=500',null,function(d){DB.locations=d.rows||[];});
@@ -616,7 +618,9 @@ function openModal(type,item){
     }
 
     h+='<div class="modal-btns"><button class="btn-cancel" onclick="closeModal()">ยกเลิก</button><button class="btn-save" id="modal-save-btn">💾 บันทึก</button></div>';
-    document.getElementById('modal-box').innerHTML=h;
+    if(visualDraft&&!isEdit&&type===visualDraft.type&&type==='asset')h+=fg('visual_tags','รหัสเพิ่มเติม (หนึ่งรหัสต่อบรรทัด)','','textarea');
+document.getElementById('modal-box').innerHTML=h;
+if(visualDraft&&!isEdit&&type===visualDraft.type){var le=document.getElementById('mf-location_id'),ls=document.getElementById('mf-location_id-search');if(le){if(le.tagName==='SELECT'&&!Array.from(le.options).some(o=>o.value===String(visualDraft.loc)))le.add(new Option(visualDraft.name,String(visualDraft.loc)));le.value=String(visualDraft.loc);le.disabled=true;}if(ls){ls.value=visualDraft.name;ls.disabled=true;}}
     document.getElementById('modal-save-btn').onclick=function(){doSave(type,item);};
   }
 }
@@ -698,10 +702,12 @@ function doSave(type,item){
   var btn=document.getElementById('modal-save-btn');
   if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก...';}
 
-  var method=isEdit?'PATCH':'POST';
+  if(visualDraft&&!isEdit&&type===visualDraft.type){body.location_id=Number(visualDraft.loc);if(type==='asset'){body.notes=String(body.notes||'')+'\n[VISUAL_STORAGE_WIDTH:'+Number(visualDraft.width)+']';let tags=[body.asset_tag,...gv('visual_tags').split(/[\n,;]+/).map(t=>t.trim()).filter(Boolean)];if(new Set(tags).size!==tags.length){toast('รหัสซ้ำ','error');if(btn)btn.disabled=false;return;}if(tags.length>1&&body.serial){toast('หลายรหัสต้องไม่ใช้ Serial เดียวกัน','error');if(btn)btn.disabled=false;return;}let done=0;function next(){if(done===tags.length){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v24.html';return;}apiCall('POST','hardware',{...body,asset_tag:tags[done]},function(){done++;next()},function(){toast('สำเร็จ '+done+' รายการ กรุณาตรวจสอบก่อนส่งซ้ำ','error');if(btn)btn.disabled=false;document.getElementById('mf-asset_tag').value=tags[done];document.getElementById('mf-visual_tags').value=tags.slice(done+1).join('\n')})}next();return;}}
+var method=isEdit?'PATCH':'POST';
   var path=isEdit?ep+'/'+item.id:ep;
 
   apiCall(method,path,body,function(){
+    if(visualDraft&&!isEdit&&type===visualDraft.type){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v24.html';return;}
     toast(isEdit?'✓ แก้ไขสำเร็จ':'✓ เพิ่มสำเร็จ','success');
     closeModal();
     // refresh shared caches
