@@ -1,0 +1,15 @@
+{
+ "name":"Virtual Storage • คลังพัสดุ",
+ "short_name":"คลังพัสดุ",
+ "lang":"th",
+ "id":"./visual-storage-v25.html",
+ "start_url":"./visual-storage-v25.html",
+ "scope":"./",
+ "display":"standalone",
+ "theme_color":"#831c25",
+ "background_color":"#f7f5f1",
+ "icons":[
+  {"src":"app-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"app-512.png","sizes":"512x512","type":"image/png"}
+ ]
+}
