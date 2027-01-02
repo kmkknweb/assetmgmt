@@ -72,6 +72,14 @@ with sync_playwright() as playwright:
             page.click('#'+code.lower())
             assert page.evaluate('rack')=='GENERAL'
             assert code in page.inner_text('#roomDescription')
+            page.locator("#floorBoard").scroll_into_view_if_needed()
+            points=page.eval_on_selector_all("#floorBoard button b","els=>els.map(e=>{const {x,y,width,height}=e.getBoundingClientRect();return [Math.round(x+width/2),Math.round(y+height/2)]})")
+            assert points and page.evaluate("ps=>ps.every(([x,y],i)=>document.elementFromPoint(x,y)?.closest(\"button\")===document.querySelectorAll(\"#floorBoard button\")[i])",points)
+            if code=="S3":
+                assert points[3][0]==points[7][0] and points[0][1]==points[3][1]
+                assert page.evaluate("connected(\"S3\",[4,5]) && !connected(\"S3\",[1,5])")
+            else:
+                assert (points[0][1]>points[2][1]) if code=="S4" else (points[0][1]<points[4][1])
             assert page.locator('#floorBoard button').count()==dict(S3=8,S4=6,S5=10)[code]
             assert page.evaluate("parseLive('S5-10').n===10 && !parseLive('S4-07')")
             assert page.evaluate("connected('S4',[1,2,4,5]) && !connected('S4',[3,4])")

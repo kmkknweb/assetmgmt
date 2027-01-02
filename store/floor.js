@@ -22,6 +22,8 @@ function connected(r, cells) {
     cells.some((n) => !Number.isInteger(n) || n < 1 || n > count)
   )
     return false;
+  if (r === "S3") return new Set(cells).size === cells.length &&
+    Math.max(...cells) - Math.min(...cells) + 1 === cells.length;
   const seen = new Set([cells[0]]);
   for (const n of seen)
     for (const m of cells) {
@@ -29,7 +31,7 @@ function connected(r, cells) {
       const dy = Math.abs(
         Math.floor((m - 1) / columns) - Math.floor((n - 1) / columns),
       );
-      if (dx + dy === 1 && !(r === "S3" && dy)) seen.add(m);
+      if (dx + dy === 1) seen.add(m);
     }
   return seen.size === cells.length;
 }
@@ -64,6 +66,58 @@ function floorDestination() {
     return rows[0];
   }
   return placementLocation(room, "GENERAL", 0, 0);
+}
+// kongmakkn3d: rear fence depth at x=0 and 29; pavilion store depth at both shutters.
+// Vertical scale is enlarged on small screens. All trapezoids share the same edges.
+const endDepths = {S4:[1.0971,4.9143],S5:[2.74,1.30]};
+function positionBay(button,n,columns) {
+  if(room==="S3"){
+    button.style.gridColumn = n<=4 ? n : 4;
+    button.style.gridRow = n<=4 ? 1 : n-3;
+    return;
+  }
+  const [left,right]=endDepths[room];
+  const depth=x=>(left+(right-left)*x/columns)/Math.max(left,right);
+  const i=(n-1)%columns, row=n<=columns ? 2 : 1;
+  const a=depth(i), b=depth(i+1);
+  const height=Math.max(a,b)*row - Math.min(a,b)*(row-1);
+  const y=(factor,d)=>100*(Math.max(a,b)*row-factor*d)/height+"%";
+  const mid=100*(Math.max(a,b)*row-(row-.5)*(a+b)/2)/height;
+  Object.assign(button.style,{
+    left:100*i/columns+"%", width:100/columns+"%",
+    bottom:50*Math.min(a,b)*(row-1)+"%",height:50*height+"%",
+    clipPath:"polygon(0 "+y(row,a)+",100% "+y(row,b)+",100% "+y(row-1,b)+",0 "+y(row-1,a)+")"
+  });
+  button.style.setProperty("--mid",mid+"%");
+  if(Math.min(a,b)<.4) button.classList.add("narrow");
+}
+function drawWalls(board) {
+  if(room==="S3") return;
+  const [a,b]=endDepths[room];
+  const top=x=>100*(1-(a+(b-a)*x)/Math.max(a,b));
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 100 100");
+  svg.setAttribute("preserveAspectRatio","none");
+  svg.setAttribute("aria-hidden","true");
+  const line=(x,y,u,v,color,width,dash="")=>{
+    const path=document.createElementNS(svg.namespaceURI,"line");
+    for(const [k,val] of Object.entries({x1:x,y1:y,x2:u,y2:v,stroke:color,"stroke-width":width,"stroke-dasharray":dash,"vector-effect":"non-scaling-stroke"}))path.setAttribute(k,val);
+    svg.append(path);
+  };
+  const columns=floorLayout[room].columns;
+  for(let i=1;i<columns;i++)line(i*100/columns,top(i/columns),i*100/columns,100,"#899799",1.5,"4 3");
+  line(0,50+top(0)/2,100,50+top(1)/2,"#899799",1.5,"4 3");
+  line(0,top(0),100,top(1),"#665c50",6);
+  line(0,100,100,100,"#665c50",5);
+  for(const x of [0,100]){
+    const y=top(x/100);
+    line(x,y,x,100,"#665c50",6);
+    if(x===100||room==="S5"){
+      line(x,y+3,x,97,"#9baeb7",7);
+      line(x,y+3,x,97,"#46565f",7,"1 4");
+    }
+  }
+  board.append(svg);
 }
 let floorFilter = 0;
 function renderFloor() {
@@ -140,8 +194,14 @@ function renderFloor() {
       } else floorFilter = floorFilter === n ? 0 : n;
       renderFloor();
     };
+    const content = document.createElement("div");
+    content.append(...button.childNodes);
+    button.append(content);
+    button.setAttribute("aria-label",floorCode(room,n)+" "+text.textContent+(loans?" จองคืน "+loans:""));
+    positionBay(button,n,cfg.columns);
     board.append(button);
   }
+  drawWalls(board);
   const filtered =
     dest || !floorFilter
       ? groups
