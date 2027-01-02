@@ -742,7 +742,7 @@ function doSave(type,item){
       if(done === tags.length) {
         if(fromMap){
           sessionStorage.removeItem('visualAdminDraft');
-          location.href='visual-storage-v25.html?v=26.3';
+          location.href='visual-storage-v25.html?v=26.4';
         } else {closeModal(); loadAssets(); toast('เพิ่มและตรวจตำแหน่งแล้ว','success');}
         return;
       }
@@ -772,7 +772,7 @@ function doSave(type,item){
     if(type==='category'&&categoryReturn){let p=result?.payload??result?.data??result;let id=Number(p?.id??p?.category?.id??p?.data?.id);if(id>0){window.createdCategory={id,name:p.name||body.name};restoreCategoryRegistration();return;}let tries=0;function recover(){loadAllCategories(rows=>{let c=rows.find(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase()&&categoryKind(x)===body.category_type);if(!c){let same=rows.filter(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase());if(same.length===1&&!categoryKind(same[0]))c=same[0];}if(c){window.createdCategory=c;restoreCategoryRegistration();}else if(++tries<5)setTimeout(recover,900);else{alert('สร้างหมวดหมู่สำเร็จ แต่ยังอ่านรหัสจากฐานข้อมูลไม่ได้ กรุณาเลือกจากรายการหมวดหมู่เดิม ไม่ต้องสร้างซ้ำ');restoreCategoryRegistration();}},()=>{restoreCategoryRegistration()})}recover();return;}
     if (fromMap) {
       sessionStorage.removeItem('visualAdminDraft');
-      const finish = () => { location.href='visual-storage-v25.html?v=26.3'; };
+      const finish = () => { location.href='visual-storage-v25.html?v=26.4'; };
       if (!(visualDraft.floor?.cells.length > 1)) return finish();
       const id = Number(result?.payload?.id || result?.data?.id || result?.id);
       const warn = () => {
@@ -876,7 +876,7 @@ function gv(id){var el=document.getElementById('mf-'+id);return el?el.value.trim
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function escAttr(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function setLoading(id){var el=document.getElementById(id);if(el) el.innerHTML='<div class="loading"><div class="spinner"></div> กำลังโหลด...</div>';}
-function closeModal(){document.getElementById('modal-ov').classList.remove('show');if(categoryReturn){restoreCategoryRegistration();return;}if(visualDraft){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html?v=26.3';}}
+function closeModal(){document.getElementById('modal-ov').classList.remove('show');if(categoryReturn){restoreCategoryRegistration();return;}if(visualDraft){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html?v=26.4';}}
 function closeConf(){document.getElementById('conf-ov').classList.remove('show');}
 function toast(msg,type){
   var t=document.getElementById('toast');

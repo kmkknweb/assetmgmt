@@ -69,7 +69,6 @@ for (const id of rooms) {
 }
 
 function change(r) {
-  floorFilter=[];
   room = r;
   choose(wholeRooms[r] ? "GENERAL" : "A1");
 }
@@ -692,12 +691,12 @@ renderShelf = function () {
 let slotTimer;
 function clearSlotHighlight() {
   document.getElementById("slotHighlight")?.remove();
-  $("rackCells").querySelectorAll(".focus").forEach(el => el.classList.remove("focus"));
+  document.querySelectorAll("#rackCells .focus, #floorBoard .focus").forEach(el => el.classList.remove("focus"));
 }
 function highlightSlot(n, c, w = 1) {
-  if(wholeRooms[room]) { floorFilter=n ? [n] : []; renderFloor(); }
   clearTimeout(slotTimer);
   clearSlotHighlight();
+  if (wholeRooms[room]) $("floorBoard").querySelector('[data-slot="' + n + '"]')?.classList.add("focus");
   slotTimer = setTimeout(clearSlotHighlight, 3000);
   rememberView(room, rack, n, c);
   for (const el of $("rackCells").children) {
@@ -722,12 +721,13 @@ function highlightSlot(n, c, w = 1) {
 }
 function showSlot(n, c) {
   highlightSlot(n, c);
-  let gs = data.filter(
-    (o) =>
-      o.r === room && o.k === rack && o.n === n && o.c <= c && c < o.c + o.w,
-  );
-  $("name").textContent = "รายการในล็อก " + c + n;
-  $("info").textContent = room + "-" + rack;
+  const floor = wholeRooms[room];
+  const gs = data.filter((o) => o.r === room && o.k === rack &&
+    (floor ? o.floor.includes(n) : o.n === n && o.c <= c && c < o.c + o.w));
+  $("name").textContent = floor
+    ? "รายการใน" + floorLayout[room].label + " " + floorNumber(n)
+    : "รายการในล็อก " + c + n;
+  $("info").textContent = floor ? floorCode(room, n) : room + "-" + rack;
   $("dest").hidden = true;
   $("msg").textContent = "เลือกรหัสทรัพย์สินที่ต้องการเบิก";
   $("actions").innerHTML =
@@ -1506,7 +1506,7 @@ savePlacement = async function () {
     }),
   );
   rememberView();
-  location.href = "admin.html?visual=1&v=26.3";
+  location.href = "admin.html?visual=1&v=26.4";
 };
 openAdminLive = function () {
   if (!requireInventory()) return;

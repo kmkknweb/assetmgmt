@@ -245,7 +245,9 @@ header {display: flow-root}
 #floorBoard:not([data-room=S3]) button div{position:absolute;left:0;top:var(--mid);transform:translateY(-50%)}
 #floorBoard svg{position:absolute;inset:0;width:100%;height:100%;max-height:none;pointer-events:none;overflow:visible}
 #floorBoard button.occupied,#floorBoard[data-room=S3] button.occupied{background:#244e68;color:#fff}
-#floorBoard button[aria-pressed=true],#floorBoard[data-room=S3] button[aria-pressed=true]{background:#932537;color:white}
+#floorBoard button[aria-pressed=true],#floorBoard[data-room=S3] button[aria-pressed=true]{background:#f6d36b;color:#342708}
+#floorBoard button.focus b{box-shadow:inset 0 0 0 3px #ed436c;border-radius:5px}
+#floorBoard button:disabled{opacity:1;cursor:default}
 #floorBoard button:focus-visible{outline:3px solid #e39943;outline-offset:-4px}
 #floorBoard button.narrow:has(mark) span{display:none}
 #floorBoard button.narrow div{width:78%;left:11%}

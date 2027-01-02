@@ -84,20 +84,18 @@ with sync_playwright() as playwright:
             assert page.evaluate("parseLive('S5-10').n===10 && !parseLive('S4-07')")
             assert page.evaluate("connected('S4',[1,2,4,5]) && !connected('S4',[3,4])")
             assert page.evaluate("placementNotes('เดิม\\n[VISUAL_FLOOR:S4:1,2]',0,null)")=='เดิม'
-            page.click('#floorBoard button[data-slot="1"]')
-            assert code+'-01' in page.inner_text('#title')
-            page.click('#floorBoard button[data-slot="2"]')
-            assert page.evaluate('floorFilter')==[1,2]
-            page.click('#floorBoard button[data-slot="1"]')
-            assert page.evaluate('floorFilter')==[2]
-            page.click('#floorAll')
+            assert page.is_disabled('#floorBoard button[data-slot="1"]')
+            assert not page.is_visible('#floorAll')
+            assert '✓' not in page.inner_text('#floorBoard')
             assert not page.is_visible('#plan') and not page.is_visible('#shelf')
             assert page.evaluate('document.body.scrollWidth')<=width
             if code=='S4':
                 assert page.locator('#floorBoard mark').count()==4
                 page.click('#floorBoard [data-slot="6"]')
-                assert 'S4-06' in page.inner_text('#items')
-                page.click('#floorAll')
+                assert page.is_visible('#dlg') and 'S4-06' in page.inner_text('#info')
+                assert 'โต๊ะพับใหญ่' in page.inner_text('#actions')
+                assert not page.locator('#floorBoard [aria-pressed]').count()
+                page.keyboard.press('Escape')
             if width==1366 and code=='S4':
                 assert 'กล่องใหญ่' in page.inner_text('#items')
         if width==1366:
@@ -109,6 +107,8 @@ with sync_playwright() as playwright:
                 for n in cells:
                     page.click(f'#floorBoard button[data-slot="{n}"]')
                 assert page.evaluate('destinationFloor().cells')==cells
+                assert page.locator('#floorBoard [aria-pressed=true]').count()==len(cells)
+                assert 'เลือกแล้ว' in page.inner_text('#floorBoard')
                 assert page.evaluate("""() => {
                     const f=destinationFloor();
                     return floorCells(parseLive(floorDestination().name),{type:placementEdit.g.type,notes:placementNotes('',0,f)})

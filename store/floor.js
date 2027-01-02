@@ -119,7 +119,7 @@ function drawWalls(board) {
   }
   board.append(svg);
 }
-let floorFilter = [];
+
 function renderFloor() {
   const cfg = floorLayout[room],
     dest = destinationFloor();
@@ -129,13 +129,15 @@ function renderFloor() {
   board.replaceChildren();
   board.dataset.room = room;
   board.style.setProperty("--cols", cfg.columns);
-  const active = dest ? dest.cells : floorFilter;
-  $("floorHint").textContent = (dest ? "เลือกที่เก็บ" : "ดูพัสดุ") +
-    " • แตะช่องติดกันได้หลายช่อง แตะซ้ำเพื่อเอาออก • " + active.length + " ช่อง";
-  $("floorAll").textContent = dest ? (active.length ? "ล้างที่เลือก" : "ไม่ระบุ" + cfg.label) : "ดูทั้งหมด";
+  const active = dest?.cells || [];
+  $("floorHint").textContent = dest
+    ? "แตะช่องติดกันได้หลายช่อง แตะซ้ำเพื่อเอาออก • " + active.length + " ช่อง"
+    : "แตะช่องที่มีพัสดุเพื่อดูรายการ เบิก หรือรับคืน";
+  $("floorAll").hidden = !dest;
+  $("floorAll").textContent = active.length ? "ล้างที่เลือก" : "ไม่ระบุ" + cfg.label;
   $("floorAll").onclick = () => {
-    floorFilter = [];
-    if (dest) dest.cells = [];
+    if (!dest) return;
+    dest.cells = [];
     if (placementEdit) placementNotice();
     renderFloor();
   };
@@ -147,9 +149,10 @@ function renderFloor() {
     const button = document.createElement("button");
     button.dataset.slot = n;
     button.className = found.length ? "occupied" : "";
-    button.setAttribute("aria-pressed", String(active.includes(n)));
+    button.disabled = !dest && !found.length;
+    if (dest) button.setAttribute("aria-pressed", String(active.includes(n)));
     const number = document.createElement("b");
-    number.textContent = (active.includes(n) ? "✓ " : "") + floorNumber(n);
+    number.textContent = floorNumber(n);
     button.append(number);
     const text = document.createElement("span");
     text.textContent = found.length
@@ -161,6 +164,7 @@ function renderFloor() {
       : inventoryReady
         ? "ไม่พบรายการ"
         : "ข้อมูลไม่ครบ";
+    if (active.includes(n)) text.textContent = "เลือกแล้ว";
     button.append(text);
     if (loans) {
       const badge = document.createElement("mark");
@@ -168,6 +172,7 @@ function renderFloor() {
       button.append(badge);
     }
     button.onclick = () => {
+      if (!dest) return showSlot(n, 0);
       const next = active.includes(n)
         ? active.filter((x) => x !== n)
         : [...active, n].sort((a, b) => a - b);
@@ -184,7 +189,7 @@ function renderFloor() {
           return;
         dest.cells = next;
         if (placementEdit) placementNotice();
-      } else floorFilter = next;
+      }
       renderFloor();
     };
     const content = document.createElement("div");
@@ -195,15 +200,8 @@ function renderFloor() {
     board.append(button);
   }
   drawWalls(board);
-  const filtered =
-    dest || !floorFilter.length
-      ? groups
-      : groups.filter((g) => g.floor.some((n) => floorFilter.includes(n)));
-  $("title").textContent =
-    dest || !floorFilter.length
-      ? "พัสดุในห้อง " + room
-      : cfg.label + " " + floorNames({room, cells: floorFilter});
+  $("title").textContent = "พัสดุในห้อง " + room;
   list.innerHTML =
-    filtered.map(itemButton).join("") ||
+    groups.map(itemButton).join("") ||
     (inventoryReady ? "ไม่พบรายการในระบบ" : "ข้อมูลยังไม่ครบ");
 }
