@@ -69,7 +69,7 @@ for (const id of rooms) {
 }
 
 function change(r) {
-  floorFilter=0;
+  floorFilter=[];
   room = r;
   choose(wholeRooms[r] ? "GENERAL" : "A1");
 }
@@ -150,7 +150,7 @@ function render() {
     $("shelf").replaceChildren();
     $("wideShelf").hidden = true;
     if (pendingReturn?.picking) {
-      $("returnNotice").innerHTML = '<p>เลือกล็อกด้านล่าง หรือคืนในห้องโดยไม่ระบุล็อก <button onclick="cancelVisualReturn()">ยกเลิก</button></p>';
+      $("returnNotice").innerHTML = '<p>เลือกช่องติดกันได้หลายช่อง หรือคืนในห้องโดยไม่ระบุล็อก <button onclick="cancelVisualReturn()">ยกเลิก</button></p>';
     }
     renderFloor();
     syncCartCount();
@@ -695,7 +695,7 @@ function clearSlotHighlight() {
   $("rackCells").querySelectorAll(".focus").forEach(el => el.classList.remove("focus"));
 }
 function highlightSlot(n, c, w = 1) {
-  if(wholeRooms[room]) { floorFilter=n; renderFloor(); }
+  if(wholeRooms[room]) { floorFilter=n ? [n] : []; renderFloor(); }
   clearTimeout(slotTimer);
   clearSlotHighlight();
   slotTimer = setTimeout(clearSlotHighlight, 3000);
@@ -1322,7 +1322,7 @@ function placementNotice() {
   e.hidden = false;
   if (rack === "GENERAL") {
     const label=floorNames(destinationFloor());
-    e.innerHTML = '<p>เลือกตำแหน่งบนผัง หรือเก็บในห้องโดยไม่ระบุล็อก</p>' +
+    e.innerHTML = '<p>เลือกช่องติดกันได้หลายช่อง หรือเก็บในห้องโดยไม่ระบุล็อก</p>' +
       '<button onclick="savePlacement()">ยืนยันเก็บใน '+label+'</button> ' +
       '<button onclick="placementEdit=null;this.parentElement.hidden=true;render()">ยกเลิก</button>';
     return;
@@ -1500,13 +1500,13 @@ savePlacement = async function () {
     JSON.stringify({
       type: e.g.type,
       loc: loc.id,
-      name: loc.name,
+      name: general ? floorNames(destinationFloor()) : loc.name,
       floor: general ? destinationFloor() : null,
       width: general ? 0 : e.cells.length,
     }),
   );
   rememberView();
-  location.href = "admin.html?visual=1&v=26.1";
+  location.href = "admin.html?visual=1&v=26.3";
 };
 openAdminLive = function () {
   if (!requireInventory()) return;

@@ -11,7 +11,7 @@ function floorCells(p, item) {
   const match = String(item.notes || "").match(
     /\[VISUAL_FLOOR:(S[345]):([0-9,]+)\]/,
   );
-  if (item.type !== "asset" || !match || match[1] !== p.r) return [p.n];
+  if (!match || match[1] !== p.r) return [p.n];
   const cells = match[2].split(",").map(Number);
   return cells[0] === p.n && connected(p.r, cells) ? cells : [p.n];
 }
@@ -119,7 +119,7 @@ function drawWalls(board) {
   }
   board.append(svg);
 }
-let floorFilter = 0;
+let floorFilter = [];
 function renderFloor() {
   const cfg = floorLayout[room],
     dest = destinationFloor();
@@ -129,13 +129,12 @@ function renderFloor() {
   board.replaceChildren();
   board.dataset.room = room;
   board.style.setProperty("--cols", cfg.columns);
-  const active = dest ? dest.cells : [floorFilter];
-  $("floorHint").textContent = dest
-    ? "แตะเลือกตำแหน่งที่เก็บ • " + floorNames(dest)
-    : "แตะ" + cfg.label + "เพื่อดูรายการ • ผังโดยประมาณ";
-  $("floorAll").textContent = dest ? "ไม่ระบุ" + cfg.label : "ดูทั้งหมด";
+  const active = dest ? dest.cells : floorFilter;
+  $("floorHint").textContent = (dest ? "เลือกที่เก็บ" : "ดูพัสดุ") +
+    " • แตะช่องติดกันได้หลายช่อง แตะซ้ำเพื่อเอาออก • " + active.length + " ช่อง";
+  $("floorAll").textContent = dest ? (active.length ? "ล้างที่เลือก" : "ไม่ระบุ" + cfg.label) : "ดูทั้งหมด";
   $("floorAll").onclick = () => {
-    floorFilter = 0;
+    floorFilter = [];
     if (dest) dest.cells = [];
     if (placementEdit) placementNotice();
     renderFloor();
@@ -150,7 +149,7 @@ function renderFloor() {
     button.className = found.length ? "occupied" : "";
     button.setAttribute("aria-pressed", String(active.includes(n)));
     const number = document.createElement("b");
-    number.textContent = floorNumber(n);
+    number.textContent = (active.includes(n) ? "✓ " : "") + floorNumber(n);
     button.append(number);
     const text = document.createElement("span");
     text.textContent = found.length
@@ -169,18 +168,12 @@ function renderFloor() {
       button.append(badge);
     }
     button.onclick = () => {
+      const next = active.includes(n)
+        ? active.filter((x) => x !== n)
+        : [...active, n].sort((a, b) => a - b);
+      if (next.length && !connected(room, next))
+        return alert("เลือกช่องที่ติดกันเท่านั้น หากต้องการเริ่มใหม่ กด “" + $("floorAll").textContent + "”");
       if (dest) {
-        const multi =
-          pendingReturn?.picking || placementEdit?.g.type === "asset";
-        const next = dest.cells.includes(n)
-          ? dest.cells.filter((x) => x !== n)
-          : multi
-            ? [...dest.cells, n]
-            : [n];
-        if (next.length && !connected(room, next))
-          return alert(
-            "เลือกตำแหน่งที่ติดกัน หรือกดไม่ระบุตำแหน่งเพื่อเริ่มใหม่",
-          );
         if (
           next.includes(n) &&
           found.length &&
@@ -189,9 +182,9 @@ function renderFloor() {
           )
         )
           return;
-        dest.cells = next.sort((a, b) => a - b);
+        dest.cells = next;
         if (placementEdit) placementNotice();
-      } else floorFilter = floorFilter === n ? 0 : n;
+      } else floorFilter = next;
       renderFloor();
     };
     const content = document.createElement("div");
@@ -203,13 +196,13 @@ function renderFloor() {
   }
   drawWalls(board);
   const filtered =
-    dest || !floorFilter
+    dest || !floorFilter.length
       ? groups
-      : groups.filter((g) => g.floor.includes(floorFilter));
+      : groups.filter((g) => g.floor.some((n) => floorFilter.includes(n)));
   $("title").textContent =
-    dest || !floorFilter
+    dest || !floorFilter.length
       ? "พัสดุในห้อง " + room
-      : cfg.label + " " + floorCode(room, floorFilter);
+      : cfg.label + " " + floorNames({room, cells: floorFilter});
   list.innerHTML =
     filtered.map(itemButton).join("") ||
     (inventoryReady ? "ไม่พบรายการในระบบ" : "ข้อมูลยังไม่ครบ");

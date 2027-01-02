@@ -86,6 +86,10 @@ with sync_playwright() as playwright:
             assert page.evaluate("placementNotes('เดิม\\n[VISUAL_FLOOR:S4:1,2]',0,null)")=='เดิม'
             page.click('#floorBoard button[data-slot="1"]')
             assert code+'-01' in page.inner_text('#title')
+            page.click('#floorBoard button[data-slot="2"]')
+            assert page.evaluate('floorFilter')==[1,2]
+            page.click('#floorBoard button[data-slot="1"]')
+            assert page.evaluate('floorFilter')==[2]
             page.click('#floorAll')
             assert not page.is_visible('#plan') and not page.is_visible('#shelf')
             assert page.evaluate('document.body.scrollWidth')<=width
@@ -97,6 +101,19 @@ with sync_playwright() as playwright:
             if width==1366 and code=='S4':
                 assert 'กล่องใหญ่' in page.inner_text('#items')
         if width==1366:
+            for code,kind,cells in [('S3','accessory',[4,5]),('S4','consumable',[1,4]),('S5','asset',[1,2,7])]:
+                page.click('#'+code.lower())
+                page.click('#nav button:has-text("เพิ่มของ")')
+                page.select_option('#newLiveType',kind)
+                page.click('button[onclick="beginLiveAdd()"]')
+                for n in cells:
+                    page.click(f'#floorBoard button[data-slot="{n}"]')
+                assert page.evaluate('destinationFloor().cells')==cells
+                assert page.evaluate("""() => {
+                    const f=destinationFloor();
+                    return floorCells(parseLive(floorDestination().name),{type:placementEdit.g.type,notes:placementNotes('',0,f)})
+                }""")==cells
+                page.click('#returnNotice button:has-text("ยกเลิก")')
             page.click('#nav button:has-text("เพิ่มของ")')
             page.click('button[onclick="beginLiveAdd()"]')
             assert 'ยืนยันเก็บใน S5' in page.inner_text('#returnNotice')
@@ -168,7 +185,12 @@ with sync_playwright() as playwright:
             page.click('#transaction-popup button:has-text("เปลี่ยนที่เก็บ")')
             page.click('#s3')
             page.click('#floorBoard button[data-slot="3"]')
+            for n in [4,5,4,8]:
+                page.click(f'#floorBoard button[data-slot="{n}"]')
+            assert page.evaluate("destinationFloor().cells")==[3,4,5]
             page.click('#useRoom')
+            assert page.evaluate("batchPlans.get(1).floor.cells")==[3,4,5]
+            assert 'S3-05' in page.inner_text('#transaction-popup')
             assert page.evaluate("batchPlans.get(1).loc")==303
             assert 'S3' in page.inner_text('#transaction-popup')
             assert page.evaluate('batchPlans.get(1).width')==0
