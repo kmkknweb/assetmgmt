@@ -200,7 +200,7 @@ body.visual-compact .am-nav,body.visual-compact #screen-checkout .am-main-column
     <div class="type-tabs">
       <button type="button" class="type-tab active" onclick="setMode('checkin','asset',this)">ทรัพย์สิน</button>
       <button type="button" class="type-tab" onclick="setMode('checkin','consumable',this)">วัสดุสิ้นเปลือง</button>
-      <button type="button" class="type-tab" onclick="setMode('checkin','accessory',this)">อุปกรณ์เสริม</button>
+
     </div>
     <label class="am-field-title" for="checkin-search">ค้นหาด้วยชื่อหรือรหัส</label><div class="search-row">
       <input type="text" id="checkin-search" placeholder="พิมพ์ 2 ตัวเพื่อค้นหา..." oninput="liveSearch('checkin')"/>
@@ -237,7 +237,7 @@ body.visual-compact .am-nav,body.visual-compact #screen-checkout .am-main-column
     <div class="type-tabs">
       <button type="button" class="type-tab active" onclick="setMode('checkout','asset',this)">ทรัพย์สิน</button>
       <button type="button" class="type-tab" onclick="setMode('checkout','consumable',this)">วัสดุสิ้นเปลือง</button>
-      <button type="button" class="type-tab" onclick="setMode('checkout','accessory',this)">อุปกรณ์เสริม</button>
+
     </div>
     <label class="am-field-title" for="checkout-search">ค้นหาด้วยชื่อหรือรหัส</label><div class="search-row">
       <input type="text" id="checkout-search" placeholder="พิมพ์ 2 ตัวเพื่อค้นหา..." oninput="liveSearch('checkout')"/>
@@ -581,6 +581,12 @@ function showScreen(n){
   }
 }
 async function proxyCall(method,p,b){
+  if(method!=='GET' && p.startsWith('accessories/')) throw Error('อุปกรณ์ทั่วไปหยิบใช้ได้ ไม่ต้องเบิกหรือคืน');
+  if(method==='POST' && /^consumables\/\d+\/checkout$/.test(p)){
+    const current=await apiGet(p.split('/checkout')[0]);
+    const left=Number(current.remaining??current.remaining_qty);
+    if(!Number.isInteger(b.checkout_qty)||b.checkout_qty<1||!Number.isFinite(left)||b.checkout_qty>left)throw Error('ตรวจสอบจำนวนคงเหลืออีกครั้ง');
+  }
   if(!p) throw new Error('missing endpoint');
   const qs=new URLSearchParams({endpoint:p,method:method});
   if(b!==null && b!==undefined) qs.set('body',JSON.stringify(b));
@@ -829,7 +835,7 @@ async function bulkCheckoutAll(){
         showToast(successKeys.length?'เบิกบางรายการสำเร็จ':'เบิกไม่สำเร็จ',successKeys.length?'success':'error');
       }else{
         showToast('✓ เบิกทั้งหมดสำเร็จ','success');
-        if(new URLSearchParams(location.search).get('visual')==='1'){sessionStorage.removeItem('visualDraftV23');setTimeout(()=>location.replace('visual-storage-v24.html?v=24.20'),1000);}
+        if(new URLSearchParams(location.search).get('visual')==='1'){sessionStorage.removeItem('visualDraftV23');setTimeout(()=>location.replace('visual-storage-v25.html?v=24.20'),1000);}
       }
     }catch(e){
       showToast('เกิดข้อผิดพลาด: '+e.message,'error');
@@ -857,7 +863,7 @@ function renderItemCard(screen,item,type){
       btns='<div class="section-label">ตำแหน่งเดิม</div>'+
            '<div class="asset-row"><span class="lbl">จุดวางเดิม</span><span class="val">'+loc+'</span></div>'+
            '<div class="section-label">เลือกตำแหน่งใหม่ (ถ้าไม่เลือก = วางที่เดิม)</div>'+
-           '<select id="'+selectId+'" class="field-input"><option value="">-- กำลังโหลดตำแหน่ง... --</option></select>'+(new URLSearchParams(location.search).get('visual')!=='1'?'<button class="btn-action full" type="button" onclick="location.href=\'visual-storage-v24.html?returnAsset='+Number(item.id)+'&v=24.20\'">เลือกพื้นที่ใหม่จากผังคลัง</button>':'')+
+           '<select id="'+selectId+'" class="field-input"><option value="">-- กำลังโหลดตำแหน่ง... --</option></select>'+(new URLSearchParams(location.search).get('visual')!=='1'?'<button class="btn-action full" type="button" onclick="location.href=\'visual-storage-v25.html?returnAsset='+Number(item.id)+'&v=24.20\'">เลือกพื้นที่ใหม่จากผังคลัง</button>':'')+
            '<div style="font-size:12px;color:var(--text2);margin:-2px 0 8px">หากไม่เลือกตำแหน่งใหม่ ระบบจะถือว่านำกลับไปวางที่ตำแหน่งเดิม</div>'+
            '<button class="btn-action cin full" onclick="doCheckinWithLocation('+item.id+','+(oldLocId?oldLocId:'null')+',\''+selectId+'\')">📥 Check-in เข้าคลัง</button>';
     } else {
@@ -940,7 +946,7 @@ function doCheckinWithLocation(id, oldLocId, selectId){
         const patch={location_id:finalLocId,rtd_location_id:finalLocId};const footprint=window.visualReturnFootprint;if(footprint&&Number(footprint.id)===Number(id)&&Number.isInteger(footprint.width)&&footprint.width>=0&&footprint.width<=4){const latest=await apiGet('hardware/'+id);patch.notes=String(latest.notes||'').replace(/\n?\[VISUAL_STORAGE_WIDTH:[1-4]\]/g,'').trimEnd()+(footprint.width?'\n[VISUAL_STORAGE_WIDTH:'+footprint.width+']':'');}await apiPatch('hardware/'+id,patch);
       }
       showToast('✓ Check-in สำเร็จ','success');
-      if(new URLSearchParams(location.search).get('visual')==='1'){if(chosenLocId){try{let m=locText.toUpperCase().match(/S\s*([12])\s*[-–—_\/ ]*([A-E])\s*(\d+)\s*[-–—_\/ ]+([0-4])([1-4])/);if(m)sessionStorage.setItem('visualView',JSON.stringify({r:'S'+m[1],k:m[2]+m[3],c:Number(m[4])||1,n:Number(m[5])}));else if(/^S[12]$/i.test(locText.trim()))sessionStorage.setItem('visualView',JSON.stringify({r:locText.trim().toUpperCase(),k:'GENERAL'}));}catch(e){}}setTimeout(()=>location.replace('visual-storage-v24.html?v=24.20'),1000);}
+      if(new URLSearchParams(location.search).get('visual')==='1'){if(chosenLocId){try{let m=locText.toUpperCase().match(/S\s*([12])\s*[-–—_\/ ]*([A-E])\s*(\d+)\s*[-–—_\/ ]+([0-4])([1-4])/);if(m)sessionStorage.setItem('visualView',JSON.stringify({r:'S'+m[1],k:m[2]+m[3],c:Number(m[4])||1,n:Number(m[5])}));else if(/^S[12]$/i.test(locText.trim()))sessionStorage.setItem('visualView',JSON.stringify({r:locText.trim().toUpperCase(),k:'GENERAL'}));}catch(e){}}setTimeout(()=>location.replace('visual-storage-v25.html?v=24.20'),1000);}
       document.getElementById('checkin-search').value='';
       document.getElementById('checkin-result').classList.remove('show');
       document.getElementById('checkin-result').innerHTML='';
@@ -960,7 +966,7 @@ async function doCheckout(id,type){
     try{
       if(type==='asset'){
         const latest=await apiGet('hardware/'+id);
-        if(latest && latest.assigned_to){
+        if(!AssetAvailability.canCheckout(latest))throw Error('ไม่พร้อมเบิก');if(latest && latest.assigned_to){
           const holder=latest.assigned_to.name||latest.assigned_to.username||'-';
           throw new Error('อุปกรณ์นี้ถูกเบิกอยู่แล้วโดย '+holder);
         }
@@ -1292,11 +1298,11 @@ async function importVisualTransfer(){
  }
  renderBulkList();sessionStorage.removeItem('visualTransferV22');
  if(p.mode==='checkout'&&bulkCheckoutList.length){const target=document.getElementById('bulk-list');if(target){const notice=document.createElement('div');notice.textContent='กรุณาเลือกผู้เบิกและระบุวัตถุประสงค์';notice.style.cssText='padding:12px;background:#fff3cd;color:#664d03;border-radius:8px;margin:8px 0';target.before(notice);setTimeout(()=>notice.scrollIntoView({behavior:'smooth',block:'start'}),250);}}else if(p.mode==='checkin'){setTimeout(()=>document.getElementById('checkin-result')?.scrollIntoView({behavior:'smooth',block:'start'}),250);}
- if(errors.length)alert('บางรายการไม่สามารถนำเข้าได้:\n'+errors.join('\n'));else showToast('นำเข้ารายการจาก Visual Storage แล้ว','success');
+ if(errors.length)alert('บางรายการไม่สามารถนำเข้าได้:\n'+errors.join('\n'));else showToast('นำเข้ารายการจาก Virtual Storage แล้ว','success');
  }catch(e){showToast('นำเข้ารายการไม่สำเร็จ: '+e.message,'error');}
 }
 
-function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v24.html?v=24.20';}
+function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v25.html?v=24.20';}
 function installVisualBack(){if(!['visual23','visual24'].includes(new URLSearchParams(location.search).get('from')))return;const mode=new URLSearchParams(location.search).get('mode');const screen=document.getElementById('screen-'+mode);if(!screen)return;document.body.classList.add('visual-compact');const title=screen.querySelector('.am-page-title h1');const desc=screen.querySelector('.am-page-title p');if(title)title.textContent=mode==='checkout'?'ยืนยันการเบิกพัสดุ':'ยืนยันการรับคืนพัสดุ';if(desc)desc.textContent=mode==='checkout'?'ตรวจสอบรายการ ผู้เบิก และวัตถุประสงค์':'ตรวจสอบพัสดุและตำแหน่งจัดเก็บ';const b=document.createElement('button');b.type='button';b.textContent=mode==='checkout'?'← กลับผังคลัง / เลือกเพิ่ม':'← กลับผังคลัง';b.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;background:#8e2525;color:white;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer';b.onclick=visualBack;screen.prepend(b);}
 window.onload=()=>{
   renderBulkList();

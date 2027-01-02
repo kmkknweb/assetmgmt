@@ -1,0 +1,93 @@
+"""Run with python tests/warehouse25.py and Playwright. All HTTP handled locally."""
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs
+import shutil
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+place = dict(id=1, name='S1-A1-14')
+assets = [dict(id=i, asset_tag=f'T-{i}', name='โต๊ะ', rtd_location=place,
+               notes='เดิม [VISUAL_STORAGE_WIDTH:2]', status_label={'status_type':'deployable'},
+               assigned_to={'id':3, 'name':'สมชาย'} if i==1 else None) for i in range(1,5)]
+supply = dict(id=8,name='กระดาษ',qty=28,checkedout=20,location_id=1)
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=shutil.which('chromium'))
+    for width in (390, 1366):
+        page = browser.new_page(viewport=dict(width=width,height=900))
+        page.set_default_timeout(3500)
+        errors, writes = [], []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        def intercept(route):
+            url = urlparse(route.request.url)
+            if url.hostname=='local.test' and url.path.endswith(('.html','.js','.css')):
+                return route.fulfill(path=root/url.path.lstrip('/'))
+            query=parse_qs(url.query)
+            if 'endpoint' not in query:
+                return route.abort()
+            path,_,params=query['endpoint'][0].partition('?')
+            offset=int(parse_qs(params).get('offset',[0])[0])
+            status=503 if width==390 and path=='accessories' else 200
+            rows={'locations':[place],'hardware':assets,'accessories':[], 'consumables':[supply],
+                  'users':[dict(id=1,name='หนึ่ง'),dict(id=2,name='สอง')]}.get(path,[])
+            payload=dict(rows=rows[offset:offset+1] if path=='users' else rows,total=len(rows))
+            if path=='consumables/8':
+                payload=supply
+            if path=='hardware/1':
+                payload=assets[0]
+            if path=='locations/1':
+                payload=place
+            if query['method'][0]!='GET':
+                writes.append(path)
+                if width==390:
+                    return route.abort()
+                payload={'status':'success'}
+            route.fulfill(json=payload,status=status,headers={'Access-Control-Allow-Origin':'*'})
+        page.route('**/*',intercept)
+        page.goto('https://local.test/store/visual-storage-v25.html')
+        page.wait_for_function("rawItems.length===5")
+        assert page.locator('#statusWarning').is_visible()==(width==390)
+        assert page.evaluate('document.body.scrollWidth')<=width
+        page.click('#s2')
+        page.wait_for_function("room==='S2' && rack==='A1'")
+        page.click('#s1')
+        page.wait_for_function("room==='S1' && rack==='A1'")
+        if width==1366:
+            page.click('#nav button:has-text("เพิ่มของ")')
+            page.click('button[onclick="beginLiveAdd()"]')
+            page.click('g[onclick="choosePlacement(1,1)"]')
+            assert page.evaluate("placementEdit.cells")==[1]
+            page.click('#returnNotice button:has-text("ยกเลิก")')
+        page.fill('#globalSearch','T-2')
+        page.click('.issue')
+        page.check('#pick2')
+        page.click('#actions button:has-text("เพิ่มลงตะกร้า")')
+        assert page.inner_text('#cartCount')=='1'
+        page.click('#cartLines button:has-text("ลบ")')
+        assert 'จองคืน' in page.inner_text('#rackCells')
+        page.fill('#globalSearch','กระดาษ')
+        assert 'คงเหลือ 8' in page.inner_text('#globalResults')
+        page.click('.issue')
+        page.fill('#transferQty','3')
+        page.click('#actions button')
+        page.evaluate('render()')
+        assert page.inner_text('#cartCount')=='3'
+        page.click('button[onclick="sendCheckout()"]')
+        page.fill('.person-search','สอง')
+        page.select_option('#transaction-popup select','2')
+        page.get_by_text('ยืนยันการเบิก',exact=True).click()
+        page.get_by_text('ผลการดำเนินการ',exact=True).wait_for()
+        assert writes==['consumables/8/checkout']
+        assert page.locator('#uncertainList').is_visible()==(width==390)
+        page.keyboard.press('Escape')
+        page.click('#nav button:has-text("รับคืนพัสดุ")')
+        page.check('[data-return-id="1"]')
+        page.click('button[onclick="batchSetup()"]')
+        assert 'S1-A1-14' in page.inner_text('#transaction-popup')
+        if width==1366:
+            page.locator('#transaction-popup button').filter(has_text='ยืนยัน').first.click()
+            page.get_by_text('ผลการดำเนินการ',exact=True).wait_for()
+            assert writes[1:]==['hardware/1/checkin','hardware/1']
+        assert not errors,errors
+        print(width,'passed',writes)
+        page.close()
+    browser.close()

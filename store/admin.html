@@ -707,13 +707,13 @@ function doSave(type,item){
   var btn=document.getElementById('modal-save-btn');
   if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก...';}
 
-  if(visualDraft&&!isEdit&&type===visualDraft.type){body.location_id=Number(visualDraft.loc);if(type==='asset'){body.notes=String(body.notes||'')+'\n[VISUAL_STORAGE_WIDTH:'+Number(visualDraft.width)+']';let tags=[body.asset_tag,...gv('visual_tags').split(/[\n,;]+/).map(t=>t.trim()).filter(Boolean)];if(new Set(tags).size!==tags.length){toast('รหัสซ้ำ','error');if(btn)btn.disabled=false;return;}if(tags.length>1&&body.serial){toast('หลายรหัสต้องไม่ใช้ Serial เดียวกัน','error');if(btn)btn.disabled=false;return;}let done=0;function next(){if(done===tags.length){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v24.html';return;}apiCall('POST','hardware',{...body,asset_tag:tags[done]},function(){done++;next()},function(){toast('สำเร็จ '+done+' รายการ กรุณาตรวจสอบก่อนส่งซ้ำ','error');if(btn)btn.disabled=false;document.getElementById('mf-asset_tag').value=tags[done];document.getElementById('mf-visual_tags').value=tags.slice(done+1).join('\n')})}next();return;}}
+  if(visualDraft&&!isEdit&&type===visualDraft.type){body.location_id=Number(visualDraft.loc);if(type==='asset'){body.notes=String(body.notes||'')+'\n[VISUAL_STORAGE_WIDTH:'+Number(visualDraft.width)+']';let tags=[body.asset_tag,...gv('visual_tags').split(/[\n,;]+/).map(t=>t.trim()).filter(Boolean)];if(new Set(tags).size!==tags.length){toast('รหัสซ้ำ','error');if(btn)btn.disabled=false;return;}if(tags.length>1&&body.serial){toast('หลายรหัสต้องไม่ใช้ Serial เดียวกัน','error');if(btn)btn.disabled=false;return;}let done=0;function next(){if(done===tags.length){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html';return;}apiCall('POST','hardware',{...body,asset_tag:tags[done]},function(){done++;next()},function(){toast('สำเร็จ '+done+' รายการ กรุณาตรวจสอบก่อนส่งซ้ำ','error');if(btn)btn.disabled=false;document.getElementById('mf-asset_tag').value=tags[done];document.getElementById('mf-visual_tags').value=tags.slice(done+1).join('\n')})}next();return;}}
 var method=isEdit?'PATCH':'POST';
   var path=isEdit?ep+'/'+item.id:ep;
 
   apiCall(method,path,body,function(result){
     if(type==='category'&&categoryReturn){let p=result?.payload??result?.data??result;let id=Number(p?.id??p?.category?.id??p?.data?.id);if(id>0){window.createdCategory={id,name:p.name||body.name};restoreCategoryRegistration();return;}let tries=0;function recover(){loadAllCategories(rows=>{let c=rows.find(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase()&&categoryKind(x)===body.category_type);if(!c){let same=rows.filter(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase());if(same.length===1&&!categoryKind(same[0]))c=same[0];}if(c){window.createdCategory=c;restoreCategoryRegistration();}else if(++tries<5)setTimeout(recover,900);else{alert('สร้างหมวดหมู่สำเร็จ แต่ยังอ่านรหัสจากฐานข้อมูลไม่ได้ กรุณาเลือกจากรายการหมวดหมู่เดิม ไม่ต้องสร้างซ้ำ');restoreCategoryRegistration();}},()=>{restoreCategoryRegistration()})}recover();return;}
-    if(visualDraft&&!isEdit&&type===visualDraft.type){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v24.html';return;}
+    if(visualDraft&&!isEdit&&type===visualDraft.type){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html';return;}
     toast(isEdit?'✓ แก้ไขสำเร็จ':'✓ เพิ่มสำเร็จ','success');
     closeModal();
     // refresh shared caches
@@ -803,7 +803,7 @@ function gv(id){var el=document.getElementById('mf-'+id);return el?el.value.trim
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function escAttr(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function setLoading(id){var el=document.getElementById(id);if(el) el.innerHTML='<div class="loading"><div class="spinner"></div> กำลังโหลด...</div>';}
-function closeModal(){document.getElementById('modal-ov').classList.remove('show');if(categoryReturn){restoreCategoryRegistration();return;}if(visualDraft){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v24.html';}}
+function closeModal(){document.getElementById('modal-ov').classList.remove('show');if(categoryReturn){restoreCategoryRegistration();return;}if(visualDraft){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html';}}
 function closeConf(){document.getElementById('conf-ov').classList.remove('show');}
 function toast(msg,type){
   var t=document.getElementById('toast');
