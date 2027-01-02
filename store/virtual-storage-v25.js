@@ -462,6 +462,50 @@ function parseLive(v) {
   if (/^S[12]$/.test(s)) return { r: s, k: "GENERAL", c: 0, n: 0 };
   return null;
 }
+function storedLocation(item) {
+  const id = Number(item?.rtd_location?.id || item?.default_location?.id ||
+    item?.rtd_location_id || item?.default_location_id);
+  if (!id) return null;
+  return locationRows.find(row => Number(row.id) === id) ||
+    {id, name: item.rtd_location?.name || item.default_location?.name};
+}
+
+// A checkout can erase the current location. Only trust the latest matching
+// checkout's old value, never an assignee's address or an unrelated log entry.
+async function recoverHome(item) {
+  if (!item.assigned_to?.id || storedLocation(item)) return;
+  try {
+    const history = await visualApi("reports/activity?item_type=asset&item_id="+Number(item.id)+"&limit=50");
+    const event = history.rows.filter(a => a.item?.type === "asset" &&
+      Number(a.item.id) === Number(item.id) &&
+      /^(เช็คเอาท์|เช็คอิน|checkout|checkin)$/i.test(a.action_type))
+      .sort((a,b)=>Number(b.id)-Number(a.id))[0];
+    if (!event || !/^(เช็คเอาท์|checkout)$/i.test(event.action_type) ||
+        Number(event.target?.id) !== Number(item.assigned_to.id) ||
+        event.target?.type !== (item.assigned_to.type || "user")) return;
+    const meta = event.log_meta;
+    const old = (meta?.["ตำแหน่งปัจจุบัน"] || meta?.location_id || meta?.["Current Location"])?.old;
+    const match = /^\[id: (\d+)\]\s+(.+)$/.exec(old);
+    if (!match) return;
+    const row = locationRows.find(l => Number(l.id) === Number(match[1]) && l.name === match[2]);
+    if (row && parseLive(row)) item.historyHome = row;
+  } catch {
+    // Missing history must leave the manual picker available.
+  }
+}
+
+function returnHome(item) {
+  return storedLocation(item) || item?.historyHome;
+}
+
+async function originalId(item, snapshot) {
+  await recoverHome(item);
+  const id = returnHome(item)?.id;
+  if (snapshot && Number(id) !== Number(returnHome(snapshot)?.id))
+    throw Error("ที่เก็บเปลี่ยนไป กรุณาเลือกรายการใหม่");
+  return id;
+}
+
 async function live() {
   inventoryReady = false;
   busy("กำลังโหลดข้อมูลทรัพย์สิน…");
@@ -485,11 +529,13 @@ async function live() {
           }))
         : [],
     );
+    await Promise.all(rawItems.filter(o=>o.type==="asset").map(recoverHome));
     let groups = new Map();
     unknown = [];
     for (let x of rawItems) {
       let p;
       for (let v of [
+        returnHome(x),
         x.rtd_location,
         x.default_location,
         x.location,
@@ -1014,6 +1060,7 @@ async function showBorrowed() {
   try {
     let rows = await all("hardware");
     let out = rows.filter((o) => o.assigned_to);
+    await Promise.all(out.map(recoverHome));
     panel(
       "ทรัพย์สินที่ถูกเบิกอยู่ (" + out.length + ")",
       '<input placeholder="ค้นชื่อ รหัส หรือผู้เบิก" oninput="filterBorrowed(this.value)"><div id="borrowedRows"></div>',
@@ -1400,7 +1447,7 @@ savePlacement = async function () {
     }),
   );
   rememberView();
-  location.href = "admin.html?visual=1&v=25.0";
+  location.href = "admin.html?visual=1&v=25.4";
 };
 openAdminLive = function () {
   if (!requireInventory()) return;
@@ -1433,7 +1480,7 @@ function styleActionButtons() {
 function otherTools() {
   panel(
     "เมนูเพิ่มเติม",
-    '<div class="more-tools"><h3>ผู้ดูแลระบบ</h3><a href="admin.html?v=25.0">จัดการทะเบียน / หมวดหมู่ / รุ่น / ผู้ใช้งาน</a><button onclick="historyPage()">ตรวจสอบรหัสตำแหน่ง</button><a href="../report/report.html">รายงานและสรุปทรัพย์สิน</a><h3>งานซ่อมและเตรียมงาน</h3><a href="../maintenance/maintenance.html">แจ้งซ่อมและซ่อมบำรุง</a><a href="../maintenance/history.html">ประวัติซ่อมบำรุง</a><a href="../require/index.html">เตรียมรายการเบิก</a><a href="../eventasset/index.html">จัดเตรียมพัสดุสำหรับงานพิธี</a><h3>เบิก–คืนโดยตรง (ระบบสำรอง)</h3><a href="store.html?mode=checkout">เบิกพัสดุ</a><a href="store.html?mode=checkin">รับคืน / เพิ่มสต็อก</a><a href="bulk-asset-checkout.html">เบิกทรัพย์สินหลายรายการ</a><a href="store.html?mode=search">ค้นหาพัสดุ / สแกน QR</a><a href="store.html?mode=stock">ตรวจสอบสต็อก</a><a href="../index.html">หน้าแรกระบบและคู่มือการใช้งาน</a></div>',
+    '<div class="more-tools"><h3>ผู้ดูแลระบบ</h3><a href="admin.html?v=25.4">จัดการทะเบียน / หมวดหมู่ / รุ่น / ผู้ใช้งาน</a><button onclick="historyPage()">ตรวจสอบรหัสตำแหน่ง</button><a href="../report/report.html">รายงานและสรุปทรัพย์สิน</a><h3>งานซ่อมและเตรียมงาน</h3><a href="../maintenance/maintenance.html">แจ้งซ่อมและซ่อมบำรุง</a><a href="../maintenance/history.html">ประวัติซ่อมบำรุง</a><a href="../require/index.html">เตรียมรายการเบิก</a><a href="../eventasset/index.html">จัดเตรียมพัสดุสำหรับงานพิธี</a><h3>เบิก–คืนโดยตรง (ระบบสำรอง)</h3><a href="store.html?mode=checkout">เบิกพัสดุ</a><a href="store.html?mode=checkin">รับคืน / เพิ่มสต็อก</a><a href="bulk-asset-checkout.html">เบิกทรัพย์สินหลายรายการ</a><a href="store.html?mode=search">ค้นหาพัสดุ / สแกน QR</a><a href="store.html?mode=stock">ตรวจสอบสต็อก</a><a href="../index.html">หน้าแรกระบบและคู่มือการใช้งาน</a></div>',
   );
 }
 function compactPicks() {
@@ -1504,7 +1551,7 @@ function manualReturnPopup(id) {
   d.innerHTML =
     '<h2 style="margin-top:0">ไม่พบตำแหน่งจัดเก็บเดิม</h2><p>พัสดุนี้ยังสามารถรับคืนได้ แต่ไม่พบตำแหน่งเดิมในผังคลัง เลือกพื้นที่ใหม่จากผังคลัง หรือรับคืนแบบแมนนวล</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a href="store.html?mode=checkin&manualAsset=' +
     encodeURIComponent(id) +
-    '&v=25.0" style="background:#922525;color:white;padding:12px;border-radius:8px;text-decoration:none">ไปรับคืนแบบแมนนวล</a><button type="button">ยกเลิก</button></div>';
+    '&v=25.4" style="background:#922525;color:white;padding:12px;border-radius:8px;text-decoration:none">ไปรับคืนแบบแมนนวล</a><button type="button">ยกเลิก</button></div>';
   let pick = document.createElement("button");
   pick.textContent = "เลือกพื้นที่ใหม่จากผัง";
   pick.onclick = () => {
@@ -1648,6 +1695,8 @@ async function sendCheckout() {
         if (x.type === "asset") {
           if (item.assigned_to || !AssetAvailability.canCheckout(item))
             throw Error("ไม่พร้อมเบิก");
+          if (!storedLocation(item))
+            throw Error("ยังไม่มีที่เก็บประจำ กรุณาบันทึกพื้นที่บนผังก่อนเบิก");
           Object.assign(body, {
             checkout_to_type: "user",
             assigned_user: Number(sel.value),
@@ -1753,9 +1802,7 @@ async function finishVisualReturn(loc) {
           throw Error("ผู้เบิกเปลี่ยนไป กรุณาโหลดรายการใหม่");
         let target =
           loc ||
-          item.rtd_location?.id ||
-          item.default_location?.id ||
-          item.location?.id;
+          await originalId(item, snapshot);
         if (!target) throw Error("ไม่พบตำแหน่งเดิม กรุณาเลือกพื้นที่ใหม่");
         const location = await visualApi("locations/" + target);
         if (Number(location.id) !== Number(target))
@@ -1961,9 +2008,7 @@ async function batchExecute(d) {
       let plan = batchPlans.get(id),
         target =
           plan?.loc ||
-          item.rtd_location?.id ||
-          item.default_location?.id ||
-          item.location?.id;
+          await originalId(item, window.borrowedRows.find(o=>Number(o.id)===id));
       if (!target) throw Error("ไม่พบตำแหน่งเดิม ต้องเลือกพื้นที่ใหม่");
       let location = await visualApi("locations/" + target);
       if (Number(location.id) !== Number(target))
@@ -2054,7 +2099,7 @@ function batchSetup() {
   for (let id of batchSelected) {
     let item = window.borrowedRows.find((x) => Number(x.id) === id),
       plan = batchPlans.get(id),
-      old = item?.rtd_location || item?.default_location || item?.location;
+      old = returnHome(item);
     let row = document.createElement("div");
     row.style.cssText = "border-bottom:1px solid #ddd;padding:12px 0";
     let p = document.createElement("strong");
@@ -2064,7 +2109,7 @@ function batchSetup() {
     status.textContent = plan
       ? "ที่เก็บใหม่: " + plan.label
       : old?.id
-        ? "คืนที่เดิม: " + (old.name || old.id)
+        ? (item.historyHome ? "คืนตามประวัติก่อนเบิก: " : "คืนที่เดิม: ") + (old.name || old.id)
         : "ไม่พบที่เก็บเดิม กรุณาเลือกที่เก็บ";
     if (!plan && !old?.id) {
       missing = true;

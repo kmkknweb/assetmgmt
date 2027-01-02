@@ -1,7 +1,7 @@
 """Run with python tests/warehouse25.py and Playwright. All HTTP handled locally."""
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
-import shutil
+import shutil, json
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -9,6 +9,7 @@ place = dict(id=1, name='S1-A1-14')
 assets = [dict(id=i, asset_tag=f'T-{i}', name='โต๊ะ', rtd_location=place,
                notes='เดิม [VISUAL_STORAGE_WIDTH:2]', status_label={'status_type':'deployable'},
                assigned_to={'id':3, 'name':'สมชาย'} if i==1 else None) for i in range(1,5)]
+assets[0].update(rtd_location=None, notes='เดิม [VISUAL_STORAGE_WIDTH:3]')
 supply = dict(id=8,name='กระดาษ',qty=28,checkedout=20,location_id=1)
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=shutil.which('chromium'))
@@ -32,11 +33,18 @@ with sync_playwright() as playwright:
             payload=dict(rows=rows[offset:offset+1] if path=='users' else rows,total=len(rows))
             if path=='consumables/8':
                 payload=supply
+            if path=='reports/activity':
+                payload=dict(rows=[dict(id=4,item=dict(id=1,type='asset'),target=dict(id=3,type='user'),
+                    action_type='เช็คเอาท์',log_meta={'ตำแหน่งปัจจุบัน':{'old':'[id: 1] S1-A1-14'}})])
+            if path=='hardware/2':
+                payload=assets[1]
             if path=='hardware/1':
                 payload=assets[0]
             if path=='locations/1':
                 payload=place
             if query['method'][0]!='GET':
+                if query['method'][0]=='PATCH':
+                    assert json.loads(query['body'][0])==dict(location_id=1,rtd_location_id=1)
                 writes.append(path)
                 if width==390:
                     return route.abort()
@@ -44,7 +52,7 @@ with sync_playwright() as playwright:
             route.fulfill(json=payload,status=status,headers={'Access-Control-Allow-Origin':'*'})
         page.route('**/*',intercept)
         page.goto('https://local.test/store/visual-storage-v25.html')
-        page.wait_for_function("rawItems.length===5")
+        page.wait_for_function("rawItems.length===5 && data.length>0")
         assert page.locator('#statusWarning').is_visible()==(width==390)
         assert page.evaluate('document.body.scrollWidth')<=width
         assert page.locator('#nav').bounding_box()['width'] >= width-2
@@ -56,6 +64,8 @@ with sync_playwright() as playwright:
         assert page.evaluate("items.getBoundingClientRect().top-rackCells.getBoundingClientRect().bottom") < 20
         page.locator('#rackCells .focus').wait_for(state='detached',timeout=4500)
         assert 'จองคืน' in page.inner_text('#rackCells')
+        assert page.evaluate("data.find(g=>g.loan).w") == 3
+        assert page.evaluate("async()=>{let x={id:1,assigned_to:{id:77}};await recoverHome(x);return !returnHome(x)}")
         page.click('#s2')
         assert page.evaluate('scrollY') == 0
         page.wait_for_function("room==='S2' && rack==='A1'")
@@ -83,7 +93,17 @@ with sync_playwright() as playwright:
         assert page.evaluate('scrollY') == 0
         assert page.locator('#cartLines').bounding_box()['y'] < 320
         assert page.inner_text('#cartCount')=='1'
-        page.click('#cartLines button:has-text("ลบ")')
+        if width==1366:
+            page.click('button[onclick="sendCheckout()"]')
+            page.fill('.person-search','สอง')
+            page.select_option('#transaction-popup select','2')
+            page.get_by_text('ยืนยันการเบิก',exact=True).click()
+            page.get_by_text('ผลการดำเนินการ',exact=True).wait_for()
+            assert writes==['hardware/2/checkout']
+            writes.clear()
+            page.keyboard.press('Escape')
+        else:
+            page.click('#cartLines button:has-text("ลบ")')
         assert 'จองคืน' in page.inner_text('#rackCells')
         page.fill('#globalSearch','กระดาษ')
         assert 'คงเหลือ 8' in page.inner_text('#globalResults')
@@ -103,6 +123,7 @@ with sync_playwright() as playwright:
         page.click('#nav button:has-text("รับคืนพัสดุ")')
         page.check('[data-return-id="1"]')
         page.click('button[onclick="batchSetup()"]')
+        assert 'คืนตามประวัติก่อนเบิก' in page.inner_text('#transaction-popup')
         assert 'S1-A1-14' in page.inner_text('#transaction-popup')
         if width==1366:
             page.locator('#transaction-popup button').filter(has_text='ยืนยัน').first.click()
