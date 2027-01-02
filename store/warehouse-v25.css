@@ -213,3 +213,13 @@ header {display: flow-root}
 #nav {clear:both;width:100%;box-sizing:border-box}
 #cartMenu {display:flex;align-items:center;justify-content:center;gap:3px}
 #cartCount {line-height:1.4}
+
+#roomButtons {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#roomButtons button {margin:0;padding:4px;min-height:44px}
+#roomButtons [aria-pressed="true"] {background:#831c25;color:white}
+#roomDetails strong {display:block;margin:12px 4px 4px}
+#warehouse.wholeRoom {grid-template-columns:minmax(0,1fr)}
+#warehouse.wholeRoom #shelfSection > p {display:none}
+#warehouse.wholeRoom #items {gap:8px}
+#useRoom:not([hidden]) {background:#185a96;color:white}
+#roomMap[hidden], #roomDetails[hidden], #useRoom[hidden] {display:none}

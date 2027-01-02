@@ -1,6 +1,11 @@
 const $ = (id) => document.getElementById(id),
-  rooms = ["S1", "S2"],
-  racks = (r) =>
+  wholeRooms = {
+    S3: "ห้องตู้เสื้อผ้ากระจก ติดกับ S2",
+    S4: "ห้องเก็บของหลังศาลเจ้า",
+    S5: "ห้องเก็บของหลังศาลาอเนกประสงค์",
+  },
+  rooms = ["S1", "S2", ...Object.keys(wholeRooms)],
+  racks = (r) => wholeRooms[r] ? [] :
     Array.from({ length: r === "S1" ? 4 : 5 }, (_, i) =>
       String.fromCharCode(65 + i),
     ).flatMap((k) =>
@@ -54,12 +59,29 @@ const group = (a, b) =>
   "</g>";
 const defs =
   '<defs><linearGradient id="wood"><stop stop-color="#ffbd67"/><stop offset=".45" stop-color="#ed8b22"/><stop offset="1" stop-color="#ad4b0c"/></linearGradient><linearGradient id="beam" x2="0" y2="1"><stop stop-color="#ffb14c"/><stop offset="1" stop-color="#bc570c"/></linearGradient><linearGradient id="steel"><stop stop-color="#12334f"/><stop offset=".45" stop-color="#397eaf"/><stop offset=".75" stop-color="#205a88"/><stop offset="1" stop-color="#112e49"/></linearGradient><linearGradient id="deck" x2="0" y2="1"><stop stop-color="#d3c5ae"/><stop offset="1" stop-color="#8e8170"/></linearGradient></defs>';
+for (const id of rooms) {
+  const button = document.createElement("button");
+  button.id = id.toLowerCase();
+  button.textContent = id;
+  button.title = wholeRooms[id] || "ห้อง " + id;
+  button.onclick = () => change(id);
+  $("roomButtons").append(button);
+}
+
 function change(r) {
   room = r;
-  choose("A1");
+  choose(wholeRooms[r] ? "GENERAL" : "A1");
 }
 function choose(k, fromPlan = false) {
   rack = k;
+  if (placementEdit && (placementEdit.r !== room || placementEdit.k !== rack)) {
+    Object.assign(placementEdit, {r:room, k:rack, n:0, cells:[]});
+    placementNotice();
+  }
+  if (pendingReturn?.picking) {
+    returnCells = [];
+    pickReturnPlace();
+  }
   rememberView();
   render();
   if (fromPlan) {
@@ -105,8 +127,35 @@ function rackBox(x, y, w, h, k) {
   );
 }
 function render() {
-  $("s1").className = room === "S1" ? "active" : "";
-  $("s2").className = room === "S2" ? "active" : "";
+  for (const id of rooms) {
+    const button = $(id.toLowerCase());
+    button.classList.toggle("active",room===id);
+    button.setAttribute("aria-pressed",String(room===id));
+  }
+  const whole = Boolean(wholeRooms[room]);
+  $("warehouse").classList.toggle("wholeRoom",whole);
+  $("roomMap").hidden = whole;
+  $("roomDetails").hidden = !whole;
+  if (whole) {
+    rack = "GENERAL";
+    $("roomDescription").textContent = room + " · " + wholeRooms[room];
+    $("useRoom").hidden = !pendingReturn?.picking;
+    $("useRoom").textContent = "เลือกคืนที่ห้อง " + room;
+    $("title").textContent = "พัสดุในห้อง " + room;
+    $("rackCells").hidden = true;
+    $("rackCells").replaceChildren();
+    $("shelf").setAttribute("hidden","");
+    $("shelf").replaceChildren();
+    $("wideShelf").hidden = true;
+    const items = data.filter(g=>g.r===room && g.k==="GENERAL");
+    $("items").innerHTML = items.map(itemButton).join("") ||
+      (inventoryReady ? "ยังไม่มีรายการในห้องนี้" : "ข้อมูลยังไม่ครบ");
+    if (pendingReturn?.picking) {
+      $("returnNotice").innerHTML = '<p>เลือกห้องที่ต้องการรับคืน แล้วกดยืนยันที่ห้องนั้นได้เลย <button onclick="cancelVisualReturn()">ยกเลิก</button></p>';
+    }
+    syncCartCount();
+    return;
+  }
   $("roomTitle").textContent = "ห้อง " + room;
   let p = defs + rect(10, 8, 400, 480, "#b8bcb9", 'rx="8"');
   if (room === "S1") {
@@ -459,7 +508,7 @@ function parseLive(v) {
     /(?:^|[^A-Z0-9])S\s*([12])\s*[-–—_\/ ]*\s*([A-E])\s*(\d+)\s*[-–—_\/ ]+\s*([0-4])([1-4])(?=$|[^0-9])/,
   );
   if (m) return { r: "S" + m[1], k: m[2] + m[3], c: +m[4], n: +m[5] };
-  if (/^S[12]$/.test(s)) return { r: s, k: "GENERAL", c: 0, n: 0 };
+  if (rooms.includes(s)) return { r: s, k: "GENERAL", c: 0, n: 0 };
   return null;
 }
 function storedLocation(item) {
@@ -746,7 +795,7 @@ const historyPage = () =>
     "ตรวจสอบรหัสตำแหน่ง",
     "<h3>ตัวอย่าง Location จริง</h3>" +
       locationRows
-        .filter((x) => /S\s*[12]/i.test(x.name || ""))
+        .filter((x) => /S\s*[1-5]/i.test(x.name || ""))
         .slice(0, 60)
         .map(
           (x) =>
@@ -1134,7 +1183,7 @@ let restored = {};
 try {
   restored = JSON.parse(sessionStorage.getItem("visualView") || "{}");
   if (
-    ["S1", "S2"].includes(restored.r) &&
+    rooms.includes(restored.r) &&
     (restored.k === "GENERAL" || racks(restored.r).includes(restored.k))
   ) {
     room = restored.r;
@@ -1263,6 +1312,12 @@ function placementNotice() {
   if (!placementEdit) return;
   let e = $("returnNotice");
   e.hidden = false;
+  if (rack === "GENERAL") {
+    e.innerHTML = '<p>เก็บในห้อง '+room+' โดยไม่ระบุชั้นหรือช่อง</p>' +
+      '<button onclick="savePlacement()">ยืนยันเก็บใน '+room+'</button> ' +
+      '<button onclick="placementEdit=null;this.parentElement.hidden=true;render()">ยกเลิก</button>';
+    return;
+  }
   e.innerHTML =
     '<div style="background:#fff3cd;padding:12px"><b>ปรับพื้นที่ ' +
     esc(placementEdit.g.name) +
@@ -1336,8 +1391,9 @@ renderShelf = function () {
 async function savePlacement() {
   if (!requireInventory()) return;
   let e = placementEdit;
-  if (!e || !e.cells.length) return alert("เลือกพื้นที่ก่อน");
-  let loc = placementLocation(
+  const general = rack === "GENERAL";
+  if (!e || (!general && !e.cells.length)) return alert("เลือกพื้นที่ก่อน");
+  let loc = general ? placementLocation(room,"GENERAL",0,0) : placementLocation(
     e.r,
     e.k,
     e.n,
@@ -1346,9 +1402,8 @@ async function savePlacement() {
   if (!loc) return alert("ไม่พบ Location ที่ตรงกัน");
   if (
     !confirm(
-      "บันทึกพื้นที่ " +
-        e.cells.length +
-        " ช่อง สำหรับ Asset " +
+      (general ? "ย้ายไปห้อง "+room : "บันทึกพื้นที่ "+e.cells.length+" ช่อง") +
+        " สำหรับทรัพย์สิน " +
         e.g.records.length +
         " รายการ? ตรวจสอบพื้นที่จริงก่อนยืนยัน",
     )
@@ -1364,9 +1419,7 @@ async function savePlacement() {
         String(latest.notes || "")
           .replace(/\n?\[VISUAL_STORAGE_WIDTH:[1-4]\]/g, "")
           .trimEnd() +
-        "\n[VISUAL_STORAGE_WIDTH:" +
-        e.cells.length +
-        "]";
+        (general ? "" : "\n[VISUAL_STORAGE_WIDTH:" + e.cells.length + "]");
       await visualApi("hardware/" + o.id, "PATCH", {
         notes,
         location_id: loc.id,
@@ -1436,7 +1489,7 @@ savePlacement = async function () {
     ? placementLocation(room, "GENERAL", 0, 0)
     : placementLocation(e.r, e.k, e.n, e.cells.length === 4 ? 0 : e.cells[0]);
   if (!loc) return alert("ไม่พบ Location");
-  if (!confirm("ยืนยันพื้นที่จริงก่อนลงทะเบียน?")) return;
+  if (!confirm("ยืนยันเก็บใน " + loc.name + " ก่อนลงทะเบียน?")) return;
   sessionStorage.setItem(
     "visualAdminDraft",
     JSON.stringify({
@@ -1447,7 +1500,7 @@ savePlacement = async function () {
     }),
   );
   rememberView();
-  location.href = "admin.html?visual=1&v=25.4";
+  location.href = "admin.html?visual=1&v=26.0";
 };
 openAdminLive = function () {
   if (!requireInventory()) return;
@@ -1480,7 +1533,7 @@ function styleActionButtons() {
 function otherTools() {
   panel(
     "เมนูเพิ่มเติม",
-    '<div class="more-tools"><h3>ผู้ดูแลระบบ</h3><a href="admin.html?v=25.4">จัดการทะเบียน / หมวดหมู่ / รุ่น / ผู้ใช้งาน</a><button onclick="historyPage()">ตรวจสอบรหัสตำแหน่ง</button><a href="../report/report.html">รายงานและสรุปทรัพย์สิน</a><h3>งานซ่อมและเตรียมงาน</h3><a href="../maintenance/maintenance.html">แจ้งซ่อมและซ่อมบำรุง</a><a href="../maintenance/history.html">ประวัติซ่อมบำรุง</a><a href="../require/index.html">เตรียมรายการเบิก</a><a href="../eventasset/index.html">จัดเตรียมพัสดุสำหรับงานพิธี</a><h3>เบิก–คืนโดยตรง (ระบบสำรอง)</h3><a href="store.html?mode=checkout">เบิกพัสดุ</a><a href="store.html?mode=checkin">รับคืน / เพิ่มสต็อก</a><a href="bulk-asset-checkout.html">เบิกทรัพย์สินหลายรายการ</a><a href="store.html?mode=search">ค้นหาพัสดุ / สแกน QR</a><a href="store.html?mode=stock">ตรวจสอบสต็อก</a><a href="../index.html">หน้าแรกระบบและคู่มือการใช้งาน</a></div>',
+    '<div class="more-tools"><h3>ผู้ดูแลระบบ</h3><a href="admin.html?v=26.0">จัดการทะเบียน / หมวดหมู่ / รุ่น / ผู้ใช้งาน</a><button onclick="historyPage()">ตรวจสอบรหัสตำแหน่ง</button><a href="../report/report.html">รายงานและสรุปทรัพย์สิน</a><h3>งานซ่อมและเตรียมงาน</h3><a href="../maintenance/maintenance.html">แจ้งซ่อมและซ่อมบำรุง</a><a href="../maintenance/history.html">ประวัติซ่อมบำรุง</a><a href="../require/index.html">เตรียมรายการเบิก</a><a href="../eventasset/index.html">จัดเตรียมพัสดุสำหรับงานพิธี</a><h3>เบิก–คืนโดยตรง (ระบบสำรอง)</h3><a href="store.html?mode=checkout">เบิกพัสดุ</a><a href="store.html?mode=checkin">รับคืน / เพิ่มสต็อก</a><a href="bulk-asset-checkout.html">เบิกทรัพย์สินหลายรายการ</a><a href="store.html?mode=search">ค้นหาพัสดุ / สแกน QR</a><a href="store.html?mode=stock">ตรวจสอบสต็อก</a><a href="../index.html">หน้าแรกระบบและคู่มือการใช้งาน</a></div>',
   );
 }
 function compactPicks() {
@@ -1551,7 +1604,7 @@ function manualReturnPopup(id) {
   d.innerHTML =
     '<h2 style="margin-top:0">ไม่พบตำแหน่งจัดเก็บเดิม</h2><p>พัสดุนี้ยังสามารถรับคืนได้ แต่ไม่พบตำแหน่งเดิมในผังคลัง เลือกพื้นที่ใหม่จากผังคลัง หรือรับคืนแบบแมนนวล</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a href="store.html?mode=checkin&manualAsset=' +
     encodeURIComponent(id) +
-    '&v=25.4" style="background:#922525;color:white;padding:12px;border-radius:8px;text-decoration:none">ไปรับคืนแบบแมนนวล</a><button type="button">ยกเลิก</button></div>';
+    '&v=26.0" style="background:#922525;color:white;padding:12px;border-radius:8px;text-decoration:none">ไปรับคืนแบบแมนนวล</a><button type="button">ยกเลิก</button></div>';
   let pick = document.createElement("button");
   pick.textContent = "เลือกพื้นที่ใหม่จากผัง";
   pick.onclick = () => {

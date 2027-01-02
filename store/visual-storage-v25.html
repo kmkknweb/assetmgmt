@@ -4,11 +4,11 @@
   <link rel="apple-touch-icon" href="app-192.png">
   <meta name="theme-color" content="#831c25">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <script defer src="install.js?v=25.4"></script>
+  <script defer src="install.js?v=26.0"></script>
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Virtual Storage | ระบบคลังพัสดุ V25.4</title
+  /><title>Virtual Storage | ระบบคลังพัสดุ V26.0</title
   ><style>
     @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap");
     * {
@@ -407,7 +407,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
-    /* V25.4 action hierarchy */
+    /* V26.0 action hierarchy */
     button {
       background: #e8eef5;
       color: #183b5a;
@@ -553,7 +553,7 @@
         max-height: none;
       }
     }</style
-  ><link rel="stylesheet" href="warehouse-v25.css?v=25.4" />
+  ><link rel="stylesheet" href="warehouse-v25.css?v=26.0" />
   <header>
     <button id="installApp" style="float:right;margin-right:8px;background:white;color:#831c25;padding:6px 12px;font-size:14px">ติดตั้งแอป</button>
     <button
@@ -572,7 +572,7 @@
         font-weight: 700;
         opacity: 1;
       "
-      >V25.4</small
+      >V26.0</small
     >
     <p>ระบบคลังพัสดุเสมือนจริง · ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</p>
   </header>
@@ -610,11 +610,15 @@
 
     <div class="grid" id="warehouse">
       <section>
-        <button id="s1" onclick="change('S1')">ห้อง S1</button>
-        <button id="s2" onclick="change('S2')">ห้อง S2</button>
+        <div id="roomButtons" role="group" aria-label="เลือกห้องเก็บของ"></div>
+        <div id="roomDetails" hidden>
+          <strong id="roomDescription"></strong>
+          <button id="useRoom" onclick="confirmGeneralReturn()"></button>
+        </div>
+        <div id="roomMap">
         <h2 id="roomTitle"></h2>
         <svg id="plan" viewBox="0 0 420 500"></svg
-        ><button onclick="choose('GENERAL')">พื้นที่ทั่วไป (รหัสห้อง)</button>
+        ><button onclick="choose('GENERAL')">พื้นที่ทั่วไป (รหัสห้อง)</button></div>
       </section>
       <section id="shelfSection">
         <h2 id="title"></h2>
@@ -649,7 +653,7 @@
     <p id="msg"></p>
     <button onclick="dlg.close()">ปิด</button>
   </dialog>
-  <script src="../assets/availability.js?v=25.4"></script>
-  <script src="warehouse-v25.js?v=25.4"></script>
-  <script src="virtual-storage-v25.js?v=25.4"></script>
+  <script src="../assets/availability.js?v=26.0"></script>
+  <script src="warehouse-v25.js?v=26.0"></script>
+  <script src="virtual-storage-v25.js?v=26.0"></script>
 </html>

@@ -28,7 +28,7 @@ with sync_playwright() as playwright:
             path,_,params=query['endpoint'][0].partition('?')
             offset=int(parse_qs(params).get('offset',[0])[0])
             status=503 if width==390 and path=='accessories' else 200
-            rows={'locations':[place],'hardware':assets,'accessories':[], 'consumables':[supply],
+            rows={'locations':[place]+[dict(id=i,name='S'+str(i)) for i in (3,4,5)],'hardware':assets,'accessories':[dict(id=10,name='กล่องใหญ่',qty=4,location_id=4)], 'consumables':[supply],
                   'users':[dict(id=1,name='หนึ่ง'),dict(id=2,name='สอง')]}.get(path,[])
             payload=dict(rows=rows[offset:offset+1] if path=='users' else rows,total=len(rows))
             if path=='consumables/8':
@@ -52,7 +52,7 @@ with sync_playwright() as playwright:
             route.fulfill(json=payload,status=status,headers={'Access-Control-Allow-Origin':'*'})
         page.route('**/*',intercept)
         page.goto('https://local.test/store/visual-storage-v25.html')
-        page.wait_for_function("rawItems.length===5 && data.length>0")
+        page.wait_for_function("data.length>0")
         assert page.locator('#statusWarning').is_visible()==(width==390)
         assert page.evaluate('document.body.scrollWidth')<=width
         assert page.locator('#nav').bounding_box()['width'] >= width-2
@@ -66,6 +66,19 @@ with sync_playwright() as playwright:
         assert 'จองคืน' in page.inner_text('#rackCells')
         assert page.evaluate("data.find(g=>g.loan).w") == 3
         assert page.evaluate("async()=>{let x={id:1,assigned_to:{id:77}};await recoverHome(x);return !returnHome(x)}")
+        for code in ['S3','S4','S5']:
+            page.click('#'+code.lower())
+            assert page.evaluate('rack')=='GENERAL'
+            assert code in page.inner_text('#roomDescription')
+            assert not page.is_visible('#plan') and not page.is_visible('#shelf')
+            assert page.evaluate('document.body.scrollWidth')<=width
+            if width==1366 and code=='S4':
+                assert 'กล่องใหญ่' in page.inner_text('#items')
+        if width==1366:
+            page.click('#nav button:has-text("เพิ่มของ")')
+            page.click('button[onclick="beginLiveAdd()"]')
+            assert 'ยืนยันเก็บใน S5' in page.inner_text('#returnNotice')
+            page.click('#returnNotice button:has-text("ยกเลิก")')
         page.click('#s2')
         assert page.evaluate('scrollY') == 0
         page.wait_for_function("room==='S2' && rack==='A1'")
@@ -126,6 +139,12 @@ with sync_playwright() as playwright:
         assert 'คืนตามประวัติก่อนเบิก' in page.inner_text('#transaction-popup')
         assert 'S1-A1-14' in page.inner_text('#transaction-popup')
         if width==1366:
+            page.click('#transaction-popup button:has-text("เปลี่ยนที่เก็บ")')
+            page.click('#s3')
+            page.click('#useRoom')
+            assert 'S3' in page.inner_text('#transaction-popup')
+            assert page.evaluate('batchPlans.get(1).width')==0
+            page.click('#transaction-popup button:has-text("ใช้ที่เดิม")')
             page.locator('#transaction-popup button').filter(has_text='ยืนยัน').first.click()
             page.get_by_text('ผลการดำเนินการ',exact=True).wait_for()
             assert writes[1:]==['hardware/1/checkin','hardware/1']

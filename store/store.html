@@ -835,7 +835,7 @@ async function bulkCheckoutAll(){
         showToast(successKeys.length?'เบิกบางรายการสำเร็จ':'เบิกไม่สำเร็จ',successKeys.length?'success':'error');
       }else{
         showToast('✓ เบิกทั้งหมดสำเร็จ','success');
-        if(new URLSearchParams(location.search).get('visual')==='1'){sessionStorage.removeItem('visualDraftV23');setTimeout(()=>location.replace('visual-storage-v25.html?v=24.20'),1000);}
+        if(new URLSearchParams(location.search).get('visual')==='1'){sessionStorage.removeItem('visualDraftV23');setTimeout(()=>location.replace('visual-storage-v25.html?v=26.0'),1000);}
       }
     }catch(e){
       showToast('เกิดข้อผิดพลาด: '+e.message,'error');
@@ -946,7 +946,7 @@ function doCheckinWithLocation(id, oldLocId, selectId){
         const patch={location_id:finalLocId,rtd_location_id:finalLocId};const footprint=window.visualReturnFootprint;if(footprint&&Number(footprint.id)===Number(id)&&Number.isInteger(footprint.width)&&footprint.width>=0&&footprint.width<=4){const latest=await apiGet('hardware/'+id);patch.notes=String(latest.notes||'').replace(/\n?\[VISUAL_STORAGE_WIDTH:[1-4]\]/g,'').trimEnd()+(footprint.width?'\n[VISUAL_STORAGE_WIDTH:'+footprint.width+']':'');}await apiPatch('hardware/'+id,patch);
       }
       showToast('✓ Check-in สำเร็จ','success');
-      if(new URLSearchParams(location.search).get('visual')==='1'){if(chosenLocId){try{let m=locText.toUpperCase().match(/S\s*([12])\s*[-–—_\/ ]*([A-E])\s*(\d+)\s*[-–—_\/ ]+([0-4])([1-4])/);if(m)sessionStorage.setItem('visualView',JSON.stringify({r:'S'+m[1],k:m[2]+m[3],c:Number(m[4])||1,n:Number(m[5])}));else if(/^S[12]$/i.test(locText.trim()))sessionStorage.setItem('visualView',JSON.stringify({r:locText.trim().toUpperCase(),k:'GENERAL'}));}catch(e){}}setTimeout(()=>location.replace('visual-storage-v25.html?v=24.20'),1000);}
+      if(new URLSearchParams(location.search).get('visual')==='1'){if(chosenLocId){try{let m=locText.toUpperCase().match(/S\s*([12])\s*[-–—_\/ ]*([A-E])\s*(\d+)\s*[-–—_\/ ]+([0-4])([1-4])/);if(m)sessionStorage.setItem('visualView',JSON.stringify({r:'S'+m[1],k:m[2]+m[3],c:Number(m[4])||1,n:Number(m[5])}));else if(/^S[1-5]$/i.test(locText.trim()))sessionStorage.setItem('visualView',JSON.stringify({r:locText.trim().toUpperCase(),k:'GENERAL'}));}catch(e){}}setTimeout(()=>location.replace('visual-storage-v25.html?v=26.0'),1000);}
       document.getElementById('checkin-search').value='';
       document.getElementById('checkin-result').classList.remove('show');
       document.getElementById('checkin-result').innerHTML='';
@@ -1302,7 +1302,7 @@ async function importVisualTransfer(){
  }catch(e){showToast('นำเข้ารายการไม่สำเร็จ: '+e.message,'error');}
 }
 
-function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v25.html?v=24.20';}
+function visualBack(){const mode=new URLSearchParams(location.search).get('mode');if(mode==='checkout'){sessionStorage.setItem('visualDraftV23',JSON.stringify(bulkCheckoutList.filter(x=>['asset','consumable'].includes(x.type)).map(x=>({type:x.type,id:x.sourceId,qty:x.qty,name:x.name,tag:x.tag}))));}location.href='visual-storage-v25.html?v=26.0';}
 function installVisualBack(){if(!['visual23','visual24'].includes(new URLSearchParams(location.search).get('from')))return;const mode=new URLSearchParams(location.search).get('mode');const screen=document.getElementById('screen-'+mode);if(!screen)return;document.body.classList.add('visual-compact');const title=screen.querySelector('.am-page-title h1');const desc=screen.querySelector('.am-page-title p');if(title)title.textContent=mode==='checkout'?'ยืนยันการเบิกพัสดุ':'ยืนยันการรับคืนพัสดุ';if(desc)desc.textContent=mode==='checkout'?'ตรวจสอบรายการ ผู้เบิก และวัตถุประสงค์':'ตรวจสอบพัสดุและตำแหน่งจัดเก็บ';const b=document.createElement('button');b.type='button';b.textContent=mode==='checkout'?'← กลับผังคลัง / เลือกเพิ่ม':'← กลับผังคลัง';b.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;background:#8e2525;color:white;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer';b.onclick=visualBack;screen.prepend(b);}
 window.onload=()=>{
   renderBulkList();
