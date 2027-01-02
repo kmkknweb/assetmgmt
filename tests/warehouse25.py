@@ -49,6 +49,13 @@ with sync_playwright() as playwright:
         assert page.evaluate('document.body.scrollWidth')<=width
         assert page.locator('#nav').bounding_box()['width'] >= width-2
         page.emulate_media(reduced_motion='reduce')
+        page.evaluate("highlightSlot(4,1)")
+        assert page.locator('#rackCells .focus').count()==1
+        assert page.locator('#slotHighlight').count()==0
+        assert page.locator('#shelf').is_hidden()
+        assert page.evaluate("items.getBoundingClientRect().top-rackCells.getBoundingClientRect().bottom") < 20
+        page.locator('#rackCells .focus').wait_for(state='detached',timeout=4500)
+        assert 'จองคืน' in page.inner_text('#rackCells')
         page.click('#s2')
         assert page.evaluate('scrollY') == 0
         page.wait_for_function("room==='S2' && rack==='A1'")
@@ -65,6 +72,7 @@ with sync_playwright() as playwright:
         if width==1366:
             page.click('#nav button:has-text("เพิ่มของ")')
             page.click('button[onclick="beginLiveAdd()"]')
+            assert page.locator('#shelf').is_visible()
             page.click('g[onclick="choosePlacement(1,1)"]')
             assert page.evaluate("placementEdit.cells")==[1]
             page.click('#returnNotice button:has-text("ยกเลิก")')

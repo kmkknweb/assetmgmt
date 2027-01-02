@@ -588,7 +588,15 @@ renderShelf = function () {
     .map(itemButton)
     .join("");
 };
+let slotTimer;
+function clearSlotHighlight() {
+  document.getElementById("slotHighlight")?.remove();
+  $("rackCells").querySelectorAll(".focus").forEach(el => el.classList.remove("focus"));
+}
 function highlightSlot(n, c, w = 1) {
+  clearTimeout(slotTimer);
+  clearSlotHighlight();
+  slotTimer = setTimeout(clearSlotHighlight, 3000);
   rememberView(room, rack, n, c);
   for (const el of $("rackCells").children) {
     const t = el.dataset;
@@ -597,8 +605,7 @@ function highlightSlot(n, c, w = 1) {
       +t.level === n && +t.start < c + w && +t.end >= c,
     );
   }
-  if (rack === "GENERAL") return;
-  document.getElementById("slotHighlight")?.remove();
+  if (!$("rackCells").hidden || rack === "GENERAL") return;
   $("shelf").insertAdjacentHTML(
     "beforeend",
     rect(

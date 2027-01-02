@@ -82,7 +82,7 @@ function renderSlots() {
   grid.replaceChildren();
   const editing = !!(placementEdit || pendingReturn?.picking);
   grid.hidden = editing || rack === "GENERAL";
-  $("shelf").hidden = !grid.hidden;
+  $("shelf").toggleAttribute("hidden", !grid.hidden);
   $("wideShelf").hidden = grid.hidden;
   if (grid.hidden) return;
   const groups = data.filter((g) => g.r === room && g.k === rack);
