@@ -223,3 +223,29 @@ header {display: flow-root}
 #warehouse.wholeRoom #items {gap:8px}
 #useRoom:not([hidden]) {background:#185a96;color:white}
 #roomMap[hidden], #roomDetails[hidden], #useRoom[hidden] {display:none}
+
+#floorTools{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+#floorAll{flex-shrink:0;padding:6px 10px}
+#floorBoard{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));background:linear-gradient(120deg,#e9e4db,#d1cbc0);border:5px solid #756a5c;border-top:9px double #645e54;border-radius:5px;box-shadow:inset 0 4px 8px #47392733;gap:1px}
+#floorBoard[data-room=S5]{grid-template-columns:repeat(3,minmax(0,1.15fr)) repeat(2,minmax(0,.85fr))}
+#floorBoard button{min-width:0;min-height:96px;margin:0;padding:5px 2px;border:1px dashed #8b8175;border-radius:2px;background:transparent;color:#443c33;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#floorBoard[data-room=S3]{row-gap:22px;border:4px solid #636f78;background:#ede4d9}
+#floorBoard[data-room=S3] button{border:3px ridge #adc3cb;background:linear-gradient(125deg,#bfdae5,#f1fbff 33%,#d2eaf3 34%,#c6dfe8 65%,#e8f7fa);color:#214662}
+#floorBoard button.occupied,#floorBoard[data-room=S3] button.occupied{background:#244e68;color:white}
+#floorBoard button[aria-pressed=true]{outline:3px solid #ad1636;outline-offset:-4px;box-shadow:inset 0 0 0 5px white}
+#floorBoard b{font-size:21px}
+#floorBoard span{max-width:100%;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#floorBoard mark{font-size:12px;border-radius:4px;background:#ffe094;color:#5f4306}
+#floorEdge{text-align:center;letter-spacing:1px;color:#706457;font-size:13px}
+#roomDetails:has([data-room=S3]) #floorEdge{display:none}
+#floorBoard[data-room=S3] {position:relative;row-gap:32px}
+#floorBoard[data-room=S3]::after {content:"ตู้กระจก  •  2 แนว";position:absolute;top:50%;transform:translateY(-50%);width:100%;text-align:center;font-size:13px;color:#665445;pointer-events:none}
+#floorBoard:not([data-room=S3]) {background:linear-gradient(135deg,#f3efe8,#dfd8cd);border-top:7px double #716657}
+#floorBoard button.occupied span {white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#floorBoard button {min-height:106px}
+#floorBoard button:hover {outline:2px solid #ad1636;outline-offset:-3px}
+#floorBoard button:focus-visible {outline:3px solid #b21b38;outline-offset:-3px}
+#roomDetails {max-width:780px;margin-inline:auto}
+#floorBoard[data-room=S5] button:nth-child(5n+4){border-left:3px double #857867}
+#floorBoard button.occupied {border-color:#e4e9ee}
+#floorBoard mark {white-space:normal}

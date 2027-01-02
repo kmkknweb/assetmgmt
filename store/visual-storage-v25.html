@@ -4,11 +4,11 @@
   <link rel="apple-touch-icon" href="app-192.png">
   <meta name="theme-color" content="#831c25">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <script defer src="install.js?v=26.0"></script>
+  <script defer src="install.js?v=26.1"></script>
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Virtual Storage | ระบบคลังพัสดุ V26.0</title
+  /><title>Virtual Storage | ระบบคลังพัสดุ V26.1</title
   ><style>
     @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap");
     * {
@@ -407,7 +407,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
-    /* V26.0 action hierarchy */
+    /* V26.1 action hierarchy */
     button {
       background: #e8eef5;
       color: #183b5a;
@@ -553,7 +553,7 @@
         max-height: none;
       }
     }</style
-  ><link rel="stylesheet" href="warehouse-v25.css?v=26.0" />
+  ><link rel="stylesheet" href="warehouse-v25.css?v=26.1" />
   <header>
     <button id="installApp" style="float:right;margin-right:8px;background:white;color:#831c25;padding:6px 12px;font-size:14px">ติดตั้งแอป</button>
     <button
@@ -572,7 +572,7 @@
         font-weight: 700;
         opacity: 1;
       "
-      >V26.0</small
+      >V26.1</small
     >
     <p>ระบบคลังพัสดุเสมือนจริง · ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</p>
   </header>
@@ -613,6 +613,9 @@
         <div id="roomButtons" role="group" aria-label="เลือกห้องเก็บของ"></div>
         <div id="roomDetails" hidden>
           <strong id="roomDescription"></strong>
+          <div id="floorTools"><span id="floorHint"></span><button id="floorAll"></button></div>
+          <div id="floorEdge">แนวรั้ว</div>
+          <div id="floorBoard"></div>
           <button id="useRoom" onclick="confirmGeneralReturn()"></button>
         </div>
         <div id="roomMap">
@@ -653,7 +656,8 @@
     <p id="msg"></p>
     <button onclick="dlg.close()">ปิด</button>
   </dialog>
-  <script src="../assets/availability.js?v=26.0"></script>
-  <script src="warehouse-v25.js?v=26.0"></script>
-  <script src="virtual-storage-v25.js?v=26.0"></script>
+  <script src="../assets/availability.js?v=26.1"></script>
+  <script src="warehouse-v25.js?v=26.1"></script>
+  <script src="floor.js?v=26.1"></script>
+  <script src="virtual-storage-v25.js?v=26.1"></script>
 </html>

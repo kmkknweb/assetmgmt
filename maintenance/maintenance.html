@@ -336,6 +336,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="../assets/locations.js?v=26.1"></script>
 <script>
 let CONFIG={url:'',token:''};
 const PROXY_URL='https://script.google.com/macros/s/AKfycbynoc1Xyafl0dHozXZNnzxGCTABGw7C8W0qLLWd6J9OpL1gUIq36eGUpd2o3m8fRtUw/exec';
@@ -447,7 +448,7 @@ async function loadAll(){
   try{
     const [st,loc,sup,maint,models,hardware,types]=await Promise.all([
       apiGet('statuslabels?limit=500'),
-      apiGet('locations?limit=500'),
+      loadLocationPages(apiGet),
       apiGet('suppliers?limit=500'),
       apiGet('maintenances?limit=500&_ts='+Date.now()),
       apiGet('models?limit=500'),

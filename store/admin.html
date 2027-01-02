@@ -239,6 +239,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/locations.js?v=26.1"></script>
 <script>
 /* ── STATE ── */
 var CFG={url:'',token:''};
@@ -285,6 +286,11 @@ function go(sc){
 
 /* ── API ── */
 function apiCall(method,path,body,onDone,onFail){
+  if(method==='GET' && path==='locations?limit=500'){
+    loadLocationPages(ep=>new Promise((resolve,reject)=>apiCall('GET',ep,null,resolve,reject)))
+      .then(onDone).catch(onFail||function(err){toast(err.message,'error');});
+    return;
+  }
   if(!path){
     var err=new Error('missing endpoint');
     toast('Error: '+err.message,'error');
@@ -714,6 +720,8 @@ function doSave(type,item){
     const tags = [body.asset_tag];
     if (fromMap) {
       const width = Number(visualDraft.width);
+      const floor=visualDraft.floor;
+      if (floor?.cells.length>1) body.notes=(body.notes||'')+'\n[VISUAL_FLOOR:'+floor.room+':'+floor.cells.join(',')+']';
       if (width >= 1 && width <= 4) body.notes = (body.notes || '') + '\n[VISUAL_STORAGE_WIDTH:'+width+']';
       tags.push(...gv('visual_tags').split(/[\n,;]+/).map(t=>t.trim()).filter(Boolean));
     }
@@ -731,7 +739,7 @@ function doSave(type,item){
       if(done === tags.length) {
         if(fromMap){
           sessionStorage.removeItem('visualAdminDraft');
-          location.href='visual-storage-v25.html?v=26.0';
+          location.href='visual-storage-v25.html?v=26.1';
         } else {closeModal(); loadAssets(); toast('เพิ่มและตรวจตำแหน่งแล้ว','success');}
         return;
       }
@@ -742,7 +750,8 @@ function doSave(type,item){
         apiCall('GET',endpoint,null,data=>{
           const saved=id>0?data:data.rows?.find(x=>x.asset_tag===tag);
           const home=Number(saved?.rtd_location?.id || saved?.default_location?.id || saved?.rtd_location_id);
-          if(saved?.asset_tag!==tag || home!==body.location_id ||
+          const floor=fromMap && visualDraft.floor;
+          if((floor?.cells.length>1 && !String(saved?.notes||'').includes('[VISUAL_FLOOR:'+floor.room+':'+floor.cells.join(',')+']')) || saved?.asset_tag!==tag || home!==body.location_id ||
              (fromMap && visualDraft.width>1 && !String(saved.notes||'').includes('[VISUAL_STORAGE_WIDTH:'+Number(visualDraft.width)+']')))
             return stop('ยังยืนยันที่เก็บประจำหรือขนาดพื้นที่ไม่ได้');
           done++;
@@ -758,7 +767,7 @@ function doSave(type,item){
 
   apiCall(method,path,body,function(result){
     if(type==='category'&&categoryReturn){let p=result?.payload??result?.data??result;let id=Number(p?.id??p?.category?.id??p?.data?.id);if(id>0){window.createdCategory={id,name:p.name||body.name};restoreCategoryRegistration();return;}let tries=0;function recover(){loadAllCategories(rows=>{let c=rows.find(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase()&&categoryKind(x)===body.category_type);if(!c){let same=rows.filter(x=>String(x.name).trim().toLowerCase()===body.name.trim().toLowerCase());if(same.length===1&&!categoryKind(same[0]))c=same[0];}if(c){window.createdCategory=c;restoreCategoryRegistration();}else if(++tries<5)setTimeout(recover,900);else{alert('สร้างหมวดหมู่สำเร็จ แต่ยังอ่านรหัสจากฐานข้อมูลไม่ได้ กรุณาเลือกจากรายการหมวดหมู่เดิม ไม่ต้องสร้างซ้ำ');restoreCategoryRegistration();}},()=>{restoreCategoryRegistration()})}recover();return;}
-    if(visualDraft&&!isEdit&&type===visualDraft.type){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html?v=26.0';return;}
+    if(visualDraft&&!isEdit&&type===visualDraft.type){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html?v=26.1';return;}
     toast(isEdit?'✓ แก้ไขสำเร็จ':'✓ เพิ่มสำเร็จ','success');
     closeModal();
     // refresh shared caches
@@ -848,7 +857,7 @@ function gv(id){var el=document.getElementById('mf-'+id);return el?el.value.trim
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function escAttr(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function setLoading(id){var el=document.getElementById(id);if(el) el.innerHTML='<div class="loading"><div class="spinner"></div> กำลังโหลด...</div>';}
-function closeModal(){document.getElementById('modal-ov').classList.remove('show');if(categoryReturn){restoreCategoryRegistration();return;}if(visualDraft){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html?v=26.0';}}
+function closeModal(){document.getElementById('modal-ov').classList.remove('show');if(categoryReturn){restoreCategoryRegistration();return;}if(visualDraft){sessionStorage.removeItem('visualAdminDraft');location.href='visual-storage-v25.html?v=26.1';}}
 function closeConf(){document.getElementById('conf-ov').classList.remove('show');}
 function toast(msg,type){
   var t=document.getElementById('toast');

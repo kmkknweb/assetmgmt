@@ -336,6 +336,7 @@ body.visual-compact .am-nav,body.visual-compact #screen-checkout .am-main-column
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="../assets/locations.js?v=26.1"></script>
 <script>
 let CONFIG={url:'',token:''};
 const PROXY_URL = 'https://script.google.com/macros/s/AKfycbynoc1Xyafl0dHozXZNnzxGCTABGw7C8W0qLLWd6J9OpL1gUIq36eGUpd2o3m8fRtUw/exec';
@@ -359,7 +360,7 @@ async function loadLocationSelect(selectId, oldLocName){
   const sel=document.getElementById(selectId);
   if(!sel) return;
   try{
-    const data=await apiGet('locations?limit=500');
+    const data=await loadLocationPages(apiGet);
     const rows=data.rows||[];
     sel.innerHTML='<option value="">-- วางที่เดิม: '+escHtml(oldLocName||'-')+' --</option>'+
       rows.map(l=>'<option value="'+l.id+'">'+escHtml(l.name||('- #'+l.id))+'</option>').join('');
@@ -1073,7 +1074,7 @@ async function loadDeployedAssets(){
   try {
     const [data, locData] = await Promise.all([
       apiGet('hardware?limit=500'),
-      apiGet('locations?limit=500')
+      loadLocationPages(apiGet)
     ]);
     const allRows = data.rows || [];
     const locRows = locData.rows || [];

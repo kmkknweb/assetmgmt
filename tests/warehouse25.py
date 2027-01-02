@@ -10,6 +10,8 @@ assets = [dict(id=i, asset_tag=f'T-{i}', name='โต๊ะ', rtd_location=place
                notes='เดิม [VISUAL_STORAGE_WIDTH:2]', status_label={'status_type':'deployable'},
                assigned_to={'id':3, 'name':'สมชาย'} if i==1 else None) for i in range(1,5)]
 assets[0].update(rtd_location=None, notes='เดิม [VISUAL_STORAGE_WIDTH:3]')
+assets.append(dict(id=20,asset_tag='LG-20',name='โต๊ะพับใหญ่',rtd_location={'id':402,'name':'S4-02'},
+    assigned_to={'id':3,'name':'สมชาย'},notes='เดิม [VISUAL_FLOOR:S4:2,3,5,6]'))
 supply = dict(id=8,name='กระดาษ',qty=28,checkedout=20,location_id=1)
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=shutil.which('chromium'))
@@ -28,7 +30,7 @@ with sync_playwright() as playwright:
             path,_,params=query['endpoint'][0].partition('?')
             offset=int(parse_qs(params).get('offset',[0])[0])
             status=503 if width==390 and path=='accessories' else 200
-            rows={'locations':[place]+[dict(id=i,name='S'+str(i)) for i in (3,4,5)],'hardware':assets,'accessories':[dict(id=10,name='กล่องใหญ่',qty=4,location_id=4)], 'consumables':[supply],
+            rows={'locations':[place]+[dict(id=i,name='S'+str(i)) for i in (3,4,5)]+[dict(id=100*r+i,name=f"S{r}-{i:02d}") for r,size in [(3,8),(4,6),(5,10)] for i in range(1,size+1)],'hardware':assets,'accessories':[dict(id=10,name='กล่องใหญ่',qty=4,location_id=4)], 'consumables':[supply],
                   'users':[dict(id=1,name='หนึ่ง'),dict(id=2,name='สอง')]}.get(path,[])
             payload=dict(rows=rows[offset:offset+1] if path=='users' else rows,total=len(rows))
             if path=='consumables/8':
@@ -70,14 +72,30 @@ with sync_playwright() as playwright:
             page.click('#'+code.lower())
             assert page.evaluate('rack')=='GENERAL'
             assert code in page.inner_text('#roomDescription')
+            assert page.locator('#floorBoard button').count()==dict(S3=8,S4=6,S5=10)[code]
+            assert page.evaluate("parseLive('S5-10').n===10 && !parseLive('S4-07')")
+            assert page.evaluate("connected('S4',[1,2,4,5]) && !connected('S4',[3,4])")
+            assert page.evaluate("placementNotes('เดิม\\n[VISUAL_FLOOR:S4:1,2]',0,null)")=='เดิม'
+            page.click('#floorBoard button[data-slot="1"]')
+            assert code+'-01' in page.inner_text('#title')
+            page.click('#floorAll')
             assert not page.is_visible('#plan') and not page.is_visible('#shelf')
             assert page.evaluate('document.body.scrollWidth')<=width
+            if code=='S4':
+                assert page.locator('#floorBoard mark').count()==4
+                page.click('#floorBoard [data-slot="6"]')
+                assert 'S4-06' in page.inner_text('#items')
+                page.click('#floorAll')
             if width==1366 and code=='S4':
                 assert 'กล่องใหญ่' in page.inner_text('#items')
         if width==1366:
             page.click('#nav button:has-text("เพิ่มของ")')
             page.click('button[onclick="beginLiveAdd()"]')
             assert 'ยืนยันเก็บใน S5' in page.inner_text('#returnNotice')
+            page.click('#floorBoard button[data-slot="1"]')
+            page.click('#floorBoard button[data-slot="6"]')
+            assert page.evaluate("floorDestination().id")==501
+            assert 'S5-06' in page.inner_text('#returnNotice')
             page.click('#returnNotice button:has-text("ยกเลิก")')
         page.click('#s2')
         assert page.evaluate('scrollY') == 0
@@ -141,7 +159,9 @@ with sync_playwright() as playwright:
         if width==1366:
             page.click('#transaction-popup button:has-text("เปลี่ยนที่เก็บ")')
             page.click('#s3')
+            page.click('#floorBoard button[data-slot="3"]')
             page.click('#useRoom')
+            assert page.evaluate("batchPlans.get(1).loc")==303
             assert 'S3' in page.inner_text('#transaction-popup')
             assert page.evaluate('batchPlans.get(1).width')==0
             page.click('#transaction-popup button:has-text("ใช้ที่เดิม")')
