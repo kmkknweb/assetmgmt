@@ -47,10 +47,21 @@ with sync_playwright() as playwright:
         page.wait_for_function("rawItems.length===5")
         assert page.locator('#statusWarning').is_visible()==(width==390)
         assert page.evaluate('document.body.scrollWidth')<=width
+        assert page.locator('#nav').bounding_box()['width'] >= width-2
+        page.emulate_media(reduced_motion='reduce')
         page.click('#s2')
+        assert page.evaluate('scrollY') == 0
         page.wait_for_function("room==='S2' && rack==='A1'")
         page.click('#s1')
         page.wait_for_function("room==='S1' && rack==='A1'")
+        if width==390:
+            page.locator('#plan g').filter(has_text='A1').first.click()
+            page.wait_for_function('scrollY > 0')
+            page.click('#rackCells button:not([disabled])')
+            page.click('#actions button[onclick^="sendReturn"]')
+            assert page.evaluate('scrollY') == 0
+            assert page.locator('#returnNotice').bounding_box()['y'] < 250
+            page.click('button[onclick="cancelVisualReturn()"]')
         if width==1366:
             page.click('#nav button:has-text("เพิ่มของ")')
             page.click('button[onclick="beginLiveAdd()"]')
@@ -61,6 +72,8 @@ with sync_playwright() as playwright:
         page.click('.issue')
         page.check('#pick2')
         page.click('#actions button:has-text("เพิ่มลงตะกร้า")')
+        assert page.evaluate('scrollY') == 0
+        assert page.locator('#cartLines').bounding_box()['y'] < 320
         assert page.inner_text('#cartCount')=='1'
         page.click('#cartLines button:has-text("ลบ")')
         assert 'จองคืน' in page.inner_text('#rackCells')

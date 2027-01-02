@@ -58,26 +58,25 @@ function change(r) {
   room = r;
   choose("A1");
 }
-function choose(k) {
+function choose(k, fromPlan = false) {
   rack = k;
   rememberView();
-  busy("กำลังเตรียมข้อมูลชั้นวาง…");
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      try {
-        render();
-      } finally {
-        unbusy();
-        document
-          .getElementById("shelfSection")
-          .scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }),
-  );
+  render();
+  if (fromPlan) {
+    $("shelfSection").scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start",
+    });
+  }
 }
+
+function menuTop() {
+  window.scrollTo({top: 0, behavior: "instant"});
+}
+
 function rackBox(x, y, w, h, k) {
   return group(
-    "choose('" + k + "')",
+    "choose('" + k + "',true)",
     rect(x + 4, y + 4, w, h, "#000", 'opacity=".2"') +
       rect(
         x,
@@ -361,8 +360,8 @@ function panel(title, body) {
     title +
     "</h2>" +
     body +
-    "<p><button onclick=\"$('extra').hidden=true\">ปิด</button></p>";
-  $("extra").scrollIntoView({ behavior: "smooth" });
+    "<p><button onclick=\"home($('nav').firstElementChild)\">ปิด</button></p>";
+
 }
 
 function registry() {
@@ -393,6 +392,7 @@ function home(b) {
   $("returnNotice").hidden = true;
 }
 function tab(b, fn) {
+  menuTop();
   activeTab(b);
   $("warehouse").style.display = "none";
   $("returnNotice").hidden = true;
@@ -684,7 +684,9 @@ function addSlotTransfer() {
       });
   }
   $("dlg").close();
-  cartView();
+  $("globalSearch").value = "";
+  globalFind("");
+  tab($("cartMenu"), cartView);
 }
 const historyPage = () =>
   panel(
@@ -775,7 +777,9 @@ function addTransfer(gid) {
     });
   }
   $("dlg").close();
-  cartView();
+  $("globalSearch").value = "";
+  globalFind("");
+  tab($("cartMenu"), cartView);
 }
 function openItem(id) {
   let g = data.find((x) => x.id === id);
@@ -864,7 +868,8 @@ function sendReturn(id) {
     "</b> · " +
     esc(code(g)) +
     '<p>เลือกตำแหน่งรับคืน</p><button onclick="finishVisualReturn(null)">คืนที่เก็บเดิม</button> <button onclick="pickReturnPlace()">เลือกตำแหน่งใหม่</button> <button onclick="cancelVisualReturn()">ยกเลิก</button></div>';
-  $("shelfSection").scrollIntoView({ behavior: "smooth" });
+  activeTab($("returnMenu"));
+  menuTop();
 }
 function cancelVisualReturn() {
   pendingReturn = null;
@@ -1038,10 +1043,7 @@ function goFound(id) {
         highlightSlot(g.n, g.c, g.w);
       } finally {
         unbusy();
-        $("shelfSection").scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
+
       }
     }),
   );
@@ -1201,7 +1203,7 @@ function editPlacement(gid) {
   rack = g.k;
   render();
   placementNotice();
-  $("shelfSection").scrollIntoView({ behavior: "smooth" });
+  menuTop();
 }
 function placementNotice() {
   if (!placementEdit) return;
@@ -1365,7 +1367,7 @@ function beginLiveAdd() {
   };
   placementNotice();
   render();
-  $("shelfSection").scrollIntoView({ behavior: "smooth" });
+
 }
 const oldPlacementSave = savePlacement;
 savePlacement = async function () {
@@ -1399,7 +1401,7 @@ openAdminLive = function () {
     placementEdit = null;
     home(document.querySelector('#nav button[onclick="home(this)"]'));
     liveAddForm();
-    $("returnNotice").scrollIntoView({ behavior: "smooth", block: "center" });
+    menuTop();
   } catch (e) {
     alert("เปิดหน้าลงทะเบียนไม่ได้: " + e.message);
   }
@@ -1520,7 +1522,7 @@ async function startExternalReturn(id) {
     home(document.querySelector("#nav button"));
     pickReturnPlace();
     $("returnNotice").hidden = false;
-    $("returnNotice").scrollIntoView({ behavior: "smooth" });
+    menuTop();
   } catch (e) {
     alert("เปิดรายการรับคืนไม่ได้: " + e.message);
   }
@@ -1572,6 +1574,9 @@ function txLock(d, on) {
   );
 }
 function txResult(d, lines) {
+  menuTop();
+  d.addEventListener("close", menuTop, {once:true});
+  d.scrollTop = 0;
   d.dataset.busy = "0";
   d.replaceChildren();
   let h = document.createElement("h2");
@@ -1771,6 +1776,7 @@ async function finishVisualReturn(loc) {
       await live();
     } catch (e) {
       if (checked) {
+        menuTop();
         d.replaceChildren();
         let p = document.createElement("p");
         p.textContent = "รับคืนสำเร็จ แต่บันทึกตำแหน่งไม่สำเร็จ: " + e.message;
@@ -1897,7 +1903,7 @@ function batchStartPick(ids) {
   home(document.querySelector("#nav button"));
   pickReturnPlace();
   $("returnNotice").hidden = false;
-  $("returnNotice").scrollIntoView({ behavior: "smooth" });
+  menuTop();
 }
 const singleFinishReturn = finishVisualReturn;
 finishVisualReturn = function (loc) {
@@ -2002,8 +2008,8 @@ async function batchExecute(d) {
 
 function focusWarehouseSearch(b) {
   home(b);
-  $("globalSearch").scrollIntoView({ behavior: "smooth", block: "center" });
-  $("globalSearch").focus();
+  menuTop();
+  $("globalSearch").focus({preventScroll:true});
 }
 function syncCartCount() {
   let el = $("cartCount");

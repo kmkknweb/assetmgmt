@@ -180,3 +180,36 @@ button:focus-visible {
   background: #fff1ca;
   border-left: 5px solid #bc620d;
 }
+
+/* Keep the controls together and leave room for the map. */
+header {padding: 8px 14px}
+header p {margin: 2px 0 0}
+#nav {padding-block: 5px;gap: 4px}
+#nav button {min-height: 44px;padding: 5px 3px;margin: 0}
+main {padding-block: 6px;overflow-anchor: none}
+main section {padding: 8px}
+main h2, #stats, #returnNotice p, #extra p {margin: 5px 0}
+#stats {font-size: 13px;line-height: 1.45}
+#quickSearch {padding: 0;border: 0;background: transparent;box-shadow: none}
+#quickSearch label, #roomTitle {position: absolute;width: 1px;height: 1px;overflow: hidden;clip-path: inset(50%)}
+#quickSearch input {margin-top: 0!important;padding: 8px 12px!important;min-height:44px}
+#extra:not([hidden]), #returnNotice:not([hidden]) {margin-bottom: 6px}
+#extra input:not([type=checkbox]) {width:100%;box-sizing:border-box;padding:8px;font-size:16px}
+#warehouse {gap: 8px}
+#shelfSection {scroll-margin-top: 62px}
+#shelfSection > p {margin:4px 0;font-size:14px;padding:4px 8px!important}
+#wideShelf {min-height:40px;margin:0 0 5px}
+@media(max-width:800px){
+  #nav {grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:8px}
+  #nav button {font-size:14px}
+  #shelfSection {scroll-margin-top:6px}
+  #wideShelf {display:none}
+  #plan {max-height:365px}
+  header p {display:none}
+  header {min-height:36px;line-height:36px}
+}
+header {display: flow-root}
+#installApp {line-height: 1.4;min-height: 36px}
+#nav {clear:both;width:100%;box-sizing:border-box}
+#cartMenu {display:flex;align-items:center;justify-content:center;gap:3px}
+#cartCount {line-height:1.4}
